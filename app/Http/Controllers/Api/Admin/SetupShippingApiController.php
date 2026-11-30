@@ -923,6 +923,12 @@ class SetupShippingApiController extends SetupApiController
         $carriers = Carrier::with(['carrier_ranges', 'carrier_range_prices'])
             ->paginate((int) $request->query('per_page', 15));
 
+        $carriers->getCollection()->transform(function ($carrier) {
+            $carrier->logo_url = !empty($carrier->logo) ? uploaded_asset($carrier->logo) : null;
+
+            return $carrier;
+        });
+
         $shippingType = get_setting('shipping_type') ?: 'flat_rate';
         // Zones for carrier pricing only when method is carrier-wise
         $zones = collect();
@@ -1111,7 +1117,10 @@ class SetupShippingApiController extends SetupApiController
 
         $this->syncCarrierRanges($carrier, $request);
 
-        return $this->ok($carrier->load(['carrier_ranges', 'carrier_range_prices']), 'Carrier created', 201);
+        $carrier = $carrier->load(['carrier_ranges', 'carrier_range_prices']);
+        $carrier->logo_url = !empty($carrier->logo) ? uploaded_asset($carrier->logo) : null;
+
+        return $this->ok($carrier, 'Carrier created', 201);
     }
 
     public function carrierUpdate(Request $request, $id)
@@ -1148,7 +1157,10 @@ class SetupShippingApiController extends SetupApiController
 
         $this->syncCarrierRanges($carrier, $request);
 
-        return $this->ok($carrier->load(['carrier_ranges', 'carrier_range_prices']), 'Carrier updated');
+        $carrier = $carrier->load(['carrier_ranges', 'carrier_range_prices']);
+        $carrier->logo_url = !empty($carrier->logo) ? uploaded_asset($carrier->logo) : null;
+
+        return $this->ok($carrier, 'Carrier updated');
     }
 
     public function carrierDestroy(Request $request, $id)

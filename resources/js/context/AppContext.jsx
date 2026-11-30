@@ -41,6 +41,35 @@ function applyDocumentDirection(rtl, locale) {
     syncRtlStylesheet(!!rtl);
 }
 
+const PAGE_HEADER_DEFAULTS = {
+    admin_page_header_bg_mode: 'gradient',
+    admin_page_header_bg: '#090909',
+    admin_page_header_bg_from: '#090909',
+    admin_page_header_bg_to: '#102033',
+    admin_page_header_text: '#ffffff',
+    admin_page_header_muted: '#a3a3a3',
+};
+
+export function applyPageHeaderThemeVars(source = {}) {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const mode = source.admin_page_header_bg_mode || PAGE_HEADER_DEFAULTS.admin_page_header_bg_mode;
+    const solid = source.admin_page_header_bg || PAGE_HEADER_DEFAULTS.admin_page_header_bg;
+    const from = source.admin_page_header_bg_from || PAGE_HEADER_DEFAULTS.admin_page_header_bg_from;
+    const to = source.admin_page_header_bg_to || PAGE_HEADER_DEFAULTS.admin_page_header_bg_to;
+    const text = source.admin_page_header_text || PAGE_HEADER_DEFAULTS.admin_page_header_text;
+    const muted = source.admin_page_header_muted || PAGE_HEADER_DEFAULTS.admin_page_header_muted;
+    const bg =
+        mode === 'solid'
+            ? solid
+            : `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
+
+    root.style.setProperty('--page-hero-bg', bg);
+    root.style.setProperty('--page-hero-text', text);
+    root.style.setProperty('--page-hero-muted', muted);
+    root.style.setProperty('--page-hero-border', mode === 'solid' ? solid : from);
+}
+
 export function AppProvider({ children }) {
     const [settings, setSettings] = useState(null);
     const [languages, setLanguages] = useState([]);
@@ -56,33 +85,62 @@ export function AppProvider({ children }) {
         setTranslationsFallback(payload.translations_fallback || {});
     }, []);
 
+    const applyPageHeaderTheme = useCallback((source = {}) => {
+        const fromPayload = source.page_header || source;
+        applyPageHeaderThemeVars({ ...PAGE_HEADER_DEFAULTS, ...fromPayload });
+    }, []);
+
+    const ingestBootstrap = useCallback(
+        (payload = {}) => {
+            setSettings(payload);
+            setLanguages(payload.languages || []);
+            setCurrencies(payload.currencies || []);
+            applyTranslationMaps(payload);
+            const nextLocale = payload.locale || payload.default_language || 'en';
+            setLocaleState(nextLocale);
+            const nextRtl = !!payload.rtl;
+            setRtl(nextRtl);
+            applyDocumentDirection(nextRtl, nextLocale);
+            applyPageHeaderThemeVars({
+                ...PAGE_HEADER_DEFAULTS,
+                ...(payload.page_header || {}),
+                ...(payload.settings || {}),
+            });
+        },
+        [applyTranslationMaps]
+    );
+
     useEffect(() => {
         let mounted = true;
         spa.bootstrap()
             .then(({ data }) => {
                 if (!mounted || !data?.result) {
-                    if (mounted) setSettings({ app_name: 'Store', homepage: 'metro' });
+                    if (mounted) {
+                        setSettings({ app_name: 'Store', homepage: 'metro' });
+                        applyPageHeaderThemeVars(PAGE_HEADER_DEFAULTS);
+                    }
                     return;
                 }
-                const payload = data.data || {};
-                setSettings(payload);
-                setLanguages(payload.languages || []);
-                setCurrencies(payload.currencies || []);
-                applyTranslationMaps(payload);
-                const nextLocale = payload.locale || payload.default_language || 'en';
-                setLocaleState(nextLocale);
-                const nextRtl = !!payload.rtl;
-                setRtl(nextRtl);
-                applyDocumentDirection(nextRtl, nextLocale);
+                ingestBootstrap(data.data || {});
             })
             .catch(() => {
-                if (mounted) setSettings({ app_name: 'Store', homepage: 'metro' });
+                if (mounted) {
+                    setSettings({ app_name: 'Store', homepage: 'metro' });
+                    applyPageHeaderThemeVars(PAGE_HEADER_DEFAULTS);
+                }
             })
             .finally(() => mounted && setLoading(false));
         return () => {
             mounted = false;
         };
-    }, [applyTranslationMaps]);
+    }, [ingestBootstrap]);
+
+    const refreshBootstrap = useCallback(async () => {
+        const { data } = await spa.bootstrap();
+        if (!data?.result) return null;
+        ingestBootstrap(data.data || {});
+        return data.data;
+    }, [ingestBootstrap]);
 
     const refreshTranslations = useCallback(async (nextLocale) => {
         const { data } = await spa.translations(nextLocale || undefined);
@@ -127,9 +185,24 @@ export function AppProvider({ children }) {
             translations,
             setLocale,
             refreshTranslations,
+            refreshBootstrap,
+            applyPageHeaderTheme,
             t,
         }),
-        [settings, loading, languages, currencies, locale, rtl, translations, setLocale, refreshTranslations, t]
+        [
+            settings,
+            loading,
+            languages,
+            currencies,
+            locale,
+            rtl,
+            translations,
+            setLocale,
+            refreshTranslations,
+            refreshBootstrap,
+            applyPageHeaderTheme,
+            t,
+        ]
     );
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

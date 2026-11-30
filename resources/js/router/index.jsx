@@ -109,6 +109,7 @@ const ShippingCitiesPage = lazy(() => import('../pages/admin/setup/SetupShipping
 const ShippingAreasPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingAreasPage })));
 const ShippingZonesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingZonesPage })));
 const ShippingCarriersPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCarriersPage })));
+const WebsiteAppearancePage = lazy(() => import('../pages/admin/website/WebsiteAppearancePage'));
 
 const RefundsPage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.RefundsPage })));
 
@@ -217,6 +218,7 @@ export default function AppRouter() {
                         <Route path="setup/shipping/districts" element={<Navigate to="/admin/setup/shipping/method" replace />} />
                         <Route path="setup/shipping/zones" element={<ShippingZonesPage />} />
                         <Route path="setup/shipping/carriers" element={<ShippingCarriersPage />} />
+                        <Route path="website/appearance" element={<WebsiteAppearancePage />} />
                         {/* Every other sidenav item stays reachable */}
                         <Route path="*" element={<AdminPlaceholderPage />} />
                     </Route>

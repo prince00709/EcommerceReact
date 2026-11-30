@@ -402,6 +402,7 @@ export const emptyCarrierForm = {
     carrier_name: '',
     transit_time: '',
     logo: '',
+    logo_url: '',
     free_shipping: false,
     billing_type: 'weight_based',
 };

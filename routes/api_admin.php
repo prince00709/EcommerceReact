@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ResourceController;
+use App\Http\Controllers\Api\Admin\MediaApiController;
 use App\Http\Controllers\Api\Admin\SetupApiController;
+use App\Http\Controllers\Api\Admin\WebsiteApiController;
 use App\Http\Controllers\Api\Admin\SetupShippingApiController;
 use App\Http\Controllers\Api\Admin\StaffApiController;
 use App\Http\Controllers\Api\Admin\SystemController;
@@ -16,6 +18,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->middleware(['app_language', 'auth:sanctum'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index']);
+
+    Route::post('media', [MediaApiController::class, 'upload']);
+    Route::get('media/resolve', [MediaApiController::class, 'resolve']);
+
+    Route::get('website/appearance', [WebsiteApiController::class, 'appearanceShow']);
+    Route::post('website/appearance', [WebsiteApiController::class, 'appearanceUpdate']);
 
     Route::get('products', [ResourceController::class, 'products']);
     Route::get('products/{id}', [ResourceController::class, 'productShow']);

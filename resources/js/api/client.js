@@ -216,6 +216,15 @@ export const adminApi = {
     setupCarrierDelete: (id) => axiosClient.delete(`/api/admin/setup/carriers/${id}`),
     setupCarrierStatus: (id, payload) => axiosClient.post(`/api/admin/setup/carriers/${id}/status`, payload),
     setupCarriersBulkStatus: (payload) => axiosClient.post('/api/admin/setup/carriers/bulk-status', payload),
+
+    mediaUpload: (formData) =>
+        axiosClient.post('/api/admin/media', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        }),
+    mediaResolve: (ids) => axiosClient.get('/api/admin/media/resolve', { params: { ids } }),
+
+    websiteAppearance: () => axiosClient.get('/api/admin/website/appearance'),
+    websiteAppearanceUpdate: (payload) => axiosClient.post('/api/admin/website/appearance', payload),
 };
 
 export default axiosClient;

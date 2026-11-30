@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { adminApi } from '../../../api/client';
+import MediaField from '../../../components/MediaField';
 import PageHeader from '../../../components/PageHeader';
 import { PageLoader } from '../../../components/ui';
 import { useShippingSetup } from '../../../context/ShippingSetupContext';
@@ -1853,7 +1854,8 @@ function buildCarrierEditorState(carrier, zones) {
         form: {
             carrier_name: carrier?.name || '',
             transit_time: carrier?.transit_time || '',
-            logo: carrier?.logo || '',
+            logo: carrier?.logo != null ? String(carrier.logo) : '',
+            logo_url: carrier?.logo_url || '',
             free_shipping: isActive(carrier?.free_shipping),
             billing_type: ranges[0]?.billing_type || carrier?.billing_type || 'weight_based',
         },
@@ -2183,12 +2185,11 @@ export function ShippingCarriersPage() {
                                     required
                                 />
                             </Field>
-                            <Field label="Logo" hint="Optional media file id.">
-                                <input
-                                    className="form-control"
+                            <Field label="Logo" hint="Shown at checkout next to the carrier name.">
+                                <MediaField
                                     value={form.logo}
-                                    onChange={(e) => setForm((f) => ({ ...f, logo: e.target.value }))}
-                                    placeholder="Logo file id (optional)"
+                                    url={form.logo_url}
+                                    onChange={(id, url) => setForm((f) => ({ ...f, logo: id, logo_url: url }))}
                                 />
                             </Field>
                             <div className="cfg-switch-row">
@@ -2387,6 +2388,15 @@ export function ShippingCarriersPage() {
                     onToggleOne={selection.toggleOne}
                     bulkBar={makeBulkBar(selection, bulkBusy, () => onBulkStatus(true), () => onBulkStatus(false))}
                     columns={[
+                        [
+                            'Logo',
+                            (r) =>
+                                r.logo_url ? (
+                                    <img src={r.logo_url} alt="" className="ship-carrier-logo" />
+                                ) : (
+                                    <span className="ship-loc-muted">—</span>
+                                ),
+                        ],
                         ['Name', (r) => <span className="ship-loc-name">{displayName(r.name)}</span>],
                         ['Transit time', (r) => <span className="ship-loc-muted">{r.transit_time || '—'}</span>],
                         [

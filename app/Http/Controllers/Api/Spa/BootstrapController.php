@@ -39,6 +39,12 @@ class BootstrapController extends Controller
                 'header_stikcy',
                 'show_language_switcher',
                 'show_currency_switcher',
+                'admin_page_header_bg_mode',
+                'admin_page_header_bg',
+                'admin_page_header_bg_from',
+                'admin_page_header_bg_to',
+                'admin_page_header_text',
+                'admin_page_header_muted',
             ])
             ->pluck('value', 'type');
 
@@ -70,6 +76,14 @@ class BootstrapController extends Controller
                 'logo_white' => uploaded_asset($settings['system_logo_white'] ?? null),
                 'favicon' => uploaded_asset($settings['site_icon'] ?? null),
                 'settings' => $settings,
+                'page_header' => [
+                    'admin_page_header_bg_mode' => $settings['admin_page_header_bg_mode'] ?? 'gradient',
+                    'admin_page_header_bg' => $settings['admin_page_header_bg'] ?? '#090909',
+                    'admin_page_header_bg_from' => $settings['admin_page_header_bg_from'] ?? '#090909',
+                    'admin_page_header_bg_to' => $settings['admin_page_header_bg_to'] ?? '#102033',
+                    'admin_page_header_text' => $settings['admin_page_header_text'] ?? '#ffffff',
+                    'admin_page_header_muted' => $settings['admin_page_header_muted'] ?? '#a3a3a3',
+                ],
                 'languages' => $languages,
                 'currencies' => $currencies,
                 'locale' => $locale,
