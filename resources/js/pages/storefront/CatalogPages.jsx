@@ -248,7 +248,7 @@ export function CmsPage() {
     return (
         <div className="container py-4">
             <h2 className="fw-700 mb-3">{page.title}</h2>
-            <div dangerouslySetInnerHTML={{ __html: page.content || '' }} />
+            <div className="cms-page-body" dangerouslySetInnerHTML={{ __html: page.content || '' }} />
         </div>
     );
 }

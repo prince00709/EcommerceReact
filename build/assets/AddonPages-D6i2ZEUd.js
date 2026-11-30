@@ -1,1 +1,0 @@
-import{j as e,A as r,e as t}from"./app-C67yO6vI.js";function u({title:n,children:s}){return e.jsx("div",{className:"container py-4",children:e.jsx(t,{title:n,children:s})})}function i(){return e.jsx(u,{title:"Refund Requests",children:e.jsx(r,{children:"Refund request flows use `/api/v2/refund-request` endpoints."})})}export{i as RefundsPage};

@@ -225,6 +225,12 @@ export const adminApi = {
 
     websiteAppearance: () => axiosClient.get('/api/admin/website/appearance'),
     websiteAppearanceUpdate: (payload) => axiosClient.post('/api/admin/website/appearance', payload),
+
+    websitePages: () => axiosClient.get('/api/admin/website/pages'),
+    websitePage: (id) => axiosClient.get(`/api/admin/website/pages/${id}`),
+    websitePageCreate: (payload) => axiosClient.post('/api/admin/website/pages', payload),
+    websitePageUpdate: (id, payload) => axiosClient.put(`/api/admin/website/pages/${id}`, payload),
+    websitePageDelete: (id) => axiosClient.delete(`/api/admin/website/pages/${id}`),
 };
 
 export default axiosClient;
