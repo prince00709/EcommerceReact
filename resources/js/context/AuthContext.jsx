@@ -58,6 +58,10 @@ export function AuthProvider({ children }) {
         }
     }, []);
 
+    const setUserData = useCallback((next) => {
+        setUser(next || null);
+    }, []);
+
     const value = useMemo(
         () => ({
             user,
@@ -68,10 +72,11 @@ export function AuthProvider({ children }) {
             register,
             logout,
             refresh,
+            setUserData,
             hasPermission: (perm) => !!user?.permissions?.includes(perm),
             isType: (...types) => types.includes(user?.user_type || user?.type),
         }),
-        [user, loading, bootstrapped, login, register, logout, refresh]
+        [user, loading, bootstrapped, login, register, logout, refresh, setUserData]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

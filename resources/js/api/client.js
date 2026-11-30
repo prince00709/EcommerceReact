@@ -7,6 +7,10 @@ export const spa = {
     register: (payload) => axiosClient.post('/api/spa/auth/register', payload),
     me: () => axiosClient.get('/api/spa/auth/me'),
     logout: () => axiosClient.post('/api/spa/auth/logout'),
+    updateProfile: (formData) =>
+        axiosClient.post('/api/spa/auth/profile', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        }),
     home: () => axiosClient.get('/api/spa/home'),
     header: () => axiosClient.get('/api/spa/header'),
     footer: () => axiosClient.get('/api/spa/footer'),

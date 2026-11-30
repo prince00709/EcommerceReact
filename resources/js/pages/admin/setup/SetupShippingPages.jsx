@@ -12,6 +12,7 @@ import {
     StatusBadge,
     ListPager,
     EmptyTableRow,
+    SearchableSelect,
     setupCrumbs,
     isActive,
     parseListResponse,
@@ -24,6 +25,15 @@ import {
     emptyZoneForm,
     emptyCarrierForm,
 } from './SetupShared';
+
+function toSelectOptions(rows, { emptyLabel, emptyValue = '', labelKey = 'name', valueKey = 'id' } = {}) {
+    const list = (rows || []).map((r) => ({
+        value: String(r[valueKey]),
+        label: String(r[labelKey] ?? r.name ?? r[valueKey]),
+    }));
+    if (emptyLabel != null) return [{ value: emptyValue, label: emptyLabel }, ...list];
+    return list;
+}
 
 export function ShippingCountriesPage() {
     const [loading, setLoading] = useState(true);
@@ -228,14 +238,18 @@ export function ShippingStatesPage() {
                 title="States"
                 action={
                     <div className="d-flex flex-wrap gap-2">
-                        <select className="form-control form-control-sm" value={countryFilter} onChange={(e) => { setCountryFilter(e.target.value); setPage(1); }}>
-                            <option value="">All countries</option>
-                            {countries.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
+                        <div style={{ minWidth: 200 }}>
+                            <SearchableSelect
+                                value={countryFilter}
+                                onChange={(val) => {
+                                    setCountryFilter(val);
+                                    setPage(1);
+                                }}
+                                options={toSelectOptions(countries, { emptyLabel: 'All countries' })}
+                                placeholder="All countries"
+                                searchPlaceholder="Search country…"
+                            />
+                        </div>
                         <input
                             type="search"
                             className="form-control form-control-sm staff-search"
@@ -277,14 +291,13 @@ export function ShippingStatesPage() {
                         <input className="form-control" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
                     </Field>
                     <Field label="Country" required>
-                        <select className="form-control" value={form.country_id} onChange={(e) => setForm((f) => ({ ...f, country_id: e.target.value }))} required>
-                            <option value="">Select…</option>
-                            {countries.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={form.country_id}
+                            onChange={(val) => setForm((f) => ({ ...f, country_id: val }))}
+                            options={toSelectOptions(countries, { emptyLabel: 'Select…' })}
+                            placeholder="Select…"
+                            searchPlaceholder="Search country…"
+                        />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}
                 </form>
@@ -503,24 +516,22 @@ export function ShippingCitiesPage() {
                         <input type="number" min="0" step="any" className="form-control" value={form.cost} onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))} />
                     </Field>
                     <Field label="Country" required>
-                        <select className="form-control" value={form.country_id} onChange={(e) => setForm((f) => ({ ...f, country_id: e.target.value, state_id: '' }))}>
-                            <option value="">Select…</option>
-                            {countries.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={form.country_id}
+                            onChange={(val) => setForm((f) => ({ ...f, country_id: val, state_id: '' }))}
+                            options={toSelectOptions(countries, { emptyLabel: 'Select…' })}
+                            placeholder="Select…"
+                            searchPlaceholder="Search country…"
+                        />
                     </Field>
                     <Field label="State">
-                        <select className="form-control" value={form.state_id} onChange={(e) => setForm((f) => ({ ...f, state_id: e.target.value }))}>
-                            <option value="">None</option>
-                            {states.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.name}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={form.state_id}
+                            onChange={(val) => setForm((f) => ({ ...f, state_id: val }))}
+                            options={toSelectOptions(states, { emptyLabel: 'None' })}
+                            placeholder="None"
+                            searchPlaceholder="Search state…"
+                        />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}
                 </form>
@@ -679,14 +690,13 @@ export function ShippingAreasPage() {
                         <input type="number" min="0" step="any" className="form-control" value={form.cost} onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))} />
                     </Field>
                     <Field label="City" required>
-                        <select className="form-control" value={form.city_id} onChange={(e) => setForm((f) => ({ ...f, city_id: e.target.value }))} required>
-                            <option value="">Select…</option>
-                            {cities.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={form.city_id}
+                            onChange={(val) => setForm((f) => ({ ...f, city_id: val }))}
+                            options={toSelectOptions(cities, { emptyLabel: 'Select…' })}
+                            placeholder="Select…"
+                            searchPlaceholder="Search city…"
+                        />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}
                 </form>
@@ -960,14 +970,13 @@ export function ShippingDistrictsPage() {
                         <input className="form-control" value={form.postal_code} onChange={(e) => setForm((f) => ({ ...f, postal_code: e.target.value }))} />
                     </Field>
                     <Field label="Division" required>
-                        <select className="form-control" value={form.division_id} onChange={(e) => setForm((f) => ({ ...f, division_id: e.target.value }))} required>
-                            <option value="">Select…</option>
-                            {divisions.map((d) => (
-                                <option key={d.id} value={d.id}>
-                                    {d.name}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={form.division_id}
+                            onChange={(val) => setForm((f) => ({ ...f, division_id: val }))}
+                            options={toSelectOptions(divisions, { emptyLabel: 'Select…' })}
+                            placeholder="Select…"
+                            searchPlaceholder="Search division…"
+                        />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}
                 </form>
@@ -1147,20 +1156,16 @@ export function ShippingZonesPage() {
                     <Toggle label="Active" checked={form.status} onChange={(v) => setForm((f) => ({ ...f, status: v }))} />
                     <Toggle label="Advanced payment" checked={form.advanced_payment} onChange={(v) => setForm((f) => ({ ...f, advanced_payment: v }))} />
                     <Field label="Parent zone" hint="Leave empty for a top-level zone (assign divisions). Set parent to create a sub-zone (assign areas).">
-                        <select
-                            className="form-control"
+                        <SearchableSelect
                             value={form.parent_zone_id}
-                            onChange={(e) => setForm((f) => ({ ...f, parent_zone_id: e.target.value, division_ids: [], area_ids: [] }))}
-                        >
-                            <option value="">Top-level zone</option>
-                            {parentZones
-                                .filter((z) => !editing || z.id !== editing.id)
-                                .map((z) => (
-                                    <option key={z.id} value={z.id}>
-                                        {z.name}
-                                    </option>
-                                ))}
-                        </select>
+                            onChange={(val) => setForm((f) => ({ ...f, parent_zone_id: val, division_ids: [], area_ids: [] }))}
+                            options={toSelectOptions(
+                                parentZones.filter((z) => !editing || z.id !== editing.id),
+                                { emptyLabel: 'Top-level zone' }
+                            )}
+                            placeholder="Top-level zone"
+                            searchPlaceholder="Search zone…"
+                        />
                     </Field>
                     {!isSubZone ? (
                         <Field label="Divisions">

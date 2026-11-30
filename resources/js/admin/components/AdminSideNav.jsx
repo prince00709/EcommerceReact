@@ -31,115 +31,39 @@ function filterItems(items, query, t) {
         .filter(Boolean);
 }
 
-function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate, t }) {
+function Chevron({ open }) {
     return (
-        <ul className="aiz-side-nav-list">
+        <span className={`asn-chevron${open ? ' is-open' : ''}`} aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        </span>
+    );
+}
+
+function FlatLinks({ items, onNavigate, t, depth = 0 }) {
+    return (
+        <ul className={`asn-flyout-list asn-flyout-depth-${depth}`}>
             {items.map((item) => {
-                const key = `${depth}:${item.label}`;
-                const hasChildren = Array.isArray(item.children) && item.children.length > 0;
-                const open = forceOpen || openKeys.has(key);
                 const label = t ? t(item.label) : item.label;
-
+                const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                if (hasChildren) {
+                    return (
+                        <li key={`${depth}-${item.label}`}>
+                            <div className="asn-flyout-group">{label}</div>
+                            <FlatLinks items={item.children} onNavigate={onNavigate} t={t} depth={depth + 1} />
+                        </li>
+                    );
+                }
                 return (
-                    <li className={`aiz-side-nav-item${open ? ' mm-active' : ''}`} key={key}>
-                        {hasChildren ? (
-                            <>
-                                <a
-                                    href="#/"
-                                    className={`aiz-side-nav-link${open ? ' level-2-active' : ''}`}
-                                    aria-expanded={open ? 'true' : 'false'}
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        toggleKey(key);
-                                    }}
-                                >
-                                    {depth === 1 && (
-                                        <div className="aiz-side-nav-icon">
-                                            <MenuIcon name={item.icon} />
-                                        </div>
-                                    )}
-                                    <span className="aiz-side-nav-text">{label}</span>
-                                    <span className="aiz-side-nav-arrow" />
-                                </a>
-                                {(open || forceOpen) && (
-                                    <ul className={`aiz-side-nav-list level-${depth + 1} mm-show`}>
-                                        {item.children.map((child) => {
-                                            const childKey = `${depth + 1}:${child.label}`;
-                                            const childHasChildren = Array.isArray(child.children) && child.children.length > 0;
-                                            const childOpen = forceOpen || openKeys.has(childKey);
-                                            const childLabel = t ? t(child.label) : child.label;
-
-                                            if (childHasChildren) {
-                                                return (
-                                                    <li className={`aiz-side-nav-item${childOpen ? ' mm-active' : ''}`} key={childKey}>
-                                                        <a
-                                                            href="#/"
-                                                            className="aiz-side-nav-link"
-                                                            aria-expanded={childOpen ? 'true' : 'false'}
-                                                            onClick={(e) => {
-                                                                e.preventDefault();
-                                                                e.stopPropagation();
-                                                                toggleKey(childKey);
-                                                            }}
-                                                        >
-                                                            <span className="aiz-side-nav-text">{childLabel}</span>
-                                                            <span className="aiz-side-nav-arrow" />
-                                                        </a>
-                                                        {(childOpen || forceOpen) && (
-                                                            <ul className={`aiz-side-nav-list level-${depth + 2} mm-show`}>
-                                                                {child.children.map((grand) => (
-                                                                    <li className="aiz-side-nav-item" key={`${depth + 2}:${grand.label}`}>
-                                                                        <NavLink
-                                                                            to={grand.path}
-                                                                            className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
-                                                                            onClick={() => onNavigate?.()}
-                                                                        >
-                                                                            <span className="aiz-side-nav-text">{t ? t(grand.label) : grand.label}</span>
-                                                                        </NavLink>
-                                                                    </li>
-                                                                ))}
-                                                            </ul>
-                                                        )}
-                                                    </li>
-                                                );
-                                            }
-
-                                            const exactEnd = item.children.some(
-                                                (sib) => sib.path && child.path && sib.path !== child.path && sib.path.startsWith(`${child.path}/`),
-                                            );
-
-                                            return (
-                                                <li className="aiz-side-nav-item" key={childKey}>
-                                                    <NavLink
-                                                        to={child.path}
-                                                        end={exactEnd}
-                                                        className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
-                                                        onClick={() => onNavigate?.()}
-                                                    >
-                                                        <span className="aiz-side-nav-text">{childLabel}</span>
-                                                    </NavLink>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
-                            </>
-                        ) : (
-                            <NavLink
-                                to={item.path}
-                                end={item.path === '/admin'}
-                                className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
-                                onClick={() => onNavigate?.()}
-                            >
-                                {depth === 1 && (
-                                    <div className="aiz-side-nav-icon">
-                                        <MenuIcon name={item.icon} />
-                                    </div>
-                                )}
-                                <span className="aiz-side-nav-text">{label}</span>
-                            </NavLink>
-                        )}
+                    <li key={`${depth}-${item.label}`}>
+                        <NavLink
+                            to={item.path}
+                            className={({ isActive }) => `asn-flyout-link${isActive ? ' is-active' : ''}`}
+                            onClick={() => onNavigate?.()}
+                        >
+                            {label}
+                        </NavLink>
                     </li>
                 );
             })}
@@ -147,7 +71,122 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
     );
 }
 
-export default function AdminSideNav({ logo, appName, onNavigate }) {
+function positionFlyout(el) {
+    if (!el) return;
+    const item = el.closest('.asn-item');
+    if (!item) return;
+    const rect = item.getBoundingClientRect();
+    const maxH = Math.min(420, window.innerHeight - 16);
+    let top = rect.top;
+    if (top + Math.min(220, maxH) > window.innerHeight - 8) {
+        top = Math.max(8, window.innerHeight - Math.min(220, maxH) - 8);
+    }
+    el.style.top = `${top}px`;
+    el.style.left = `${rect.right + 10}px`;
+    el.style.right = 'auto';
+    if (document.documentElement.getAttribute('dir') === 'rtl') {
+        el.style.left = 'auto';
+        el.style.right = `${window.innerWidth - rect.left + 10}px`;
+    }
+}
+
+function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate, t, collapsed, pathname }) {
+    return (
+        <ul className={`asn-list asn-depth-${depth}`}>
+            {items.map((item) => {
+                const key = `${depth}:${item.label}`;
+                const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                const open = !collapsed && (forceOpen || openKeys.has(key));
+                const label = t ? t(item.label) : item.label;
+                const iconName = item.icon || 'default';
+                const activeBranch = itemContainsActive(item, pathname);
+
+                const onFlyEnter = (e) => {
+                    if (!collapsed) return;
+                    const fly = e.currentTarget.querySelector('.asn-flyout');
+                    positionFlyout(fly);
+                };
+
+                if (hasChildren) {
+                    return (
+                        <li
+                            className={`asn-item${open ? ' is-open' : ''}${activeBranch ? ' is-branch-active' : ''}`}
+                            key={key}
+                            onMouseEnter={onFlyEnter}
+                        >
+                            <button
+                                type="button"
+                                className={`asn-link asn-parent${open || (collapsed && activeBranch) ? ' is-expanded' : ''}${activeBranch ? ' is-active' : ''}`}
+                                aria-expanded={open}
+                                title={collapsed ? label : undefined}
+                                onClick={() => {
+                                    if (collapsed) return;
+                                    toggleKey(key);
+                                }}
+                            >
+                                <span className="asn-icon">
+                                    <MenuIcon name={iconName} />
+                                </span>
+                                <span className="asn-text">{label}</span>
+                                {!collapsed ? <Chevron open={open} /> : null}
+                            </button>
+
+                            {!collapsed ? (
+                                <div className={`asn-submenu${open || forceOpen ? ' is-open' : ''}`}>
+                                    <MenuList
+                                        items={item.children}
+                                        depth={depth + 1}
+                                        openKeys={openKeys}
+                                        toggleKey={toggleKey}
+                                        forceOpen={forceOpen}
+                                        onNavigate={onNavigate}
+                                        t={t}
+                                        collapsed={collapsed}
+                                        pathname={pathname}
+                                    />
+                                </div>
+                            ) : (
+                                <div className="asn-flyout" role="menu">
+                                    <div className="asn-flyout-title">{label}</div>
+                                    <FlatLinks items={item.children} onNavigate={onNavigate} t={t} />
+                                </div>
+                            )}
+                        </li>
+                    );
+                }
+
+                const siblings = items.filter((sib) => sib.path);
+                const exactEnd = siblings.some(
+                    (sib) => sib.path && item.path && sib.path !== item.path && sib.path.startsWith(`${item.path}/`)
+                );
+
+                return (
+                    <li className="asn-item" key={key} onMouseEnter={onFlyEnter}>
+                        <NavLink
+                            to={item.path}
+                            end={item.path === '/admin' || exactEnd}
+                            title={collapsed ? label : undefined}
+                            className={({ isActive }) => `asn-link${isActive ? ' is-active' : ''}`}
+                            onClick={() => onNavigate?.()}
+                        >
+                            <span className="asn-icon">
+                                <MenuIcon name={iconName} />
+                            </span>
+                            <span className="asn-text">{label}</span>
+                        </NavLink>
+                        {collapsed ? (
+                            <div className="asn-flyout asn-flyout-tip" role="tooltip">
+                                <div className="asn-flyout-title">{label}</div>
+                            </div>
+                        ) : null}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+export default function AdminSideNav({ logo, logoMark, appName, onNavigate, collapsed = false }) {
     const location = useLocation();
     const { t } = useApp();
     const [query, setQuery] = useState('');
@@ -175,6 +214,10 @@ export default function AdminSideNav({ logo, appName, onNavigate }) {
         });
     }, [location.pathname]);
 
+    useEffect(() => {
+        if (collapsed) setQuery('');
+    }, [collapsed]);
+
     const toggleKey = (key) => {
         setOpenKeys((prev) => {
             const next = new Set(prev);
@@ -185,43 +228,67 @@ export default function AdminSideNav({ logo, appName, onNavigate }) {
     };
 
     return (
-        <div className="aiz-sidebar-wrap">
-            <div className="aiz-sidebar left c-scrollbar">
-                <div className="aiz-side-nav-logo-wrap">
-                    <Link to="/admin" className="d-block" onClick={() => onNavigate?.()}>
-                        {logo ? <img className="mw-100" src={logo} alt={appName || 'Admin'} /> : <span className="text-white fw-700 fs-18">{appName || 'Admin'}</span>}
+        <div className={`aiz-sidebar-wrap asn-shell${collapsed ? ' is-collapsed' : ''}`}>
+            <aside className="aiz-sidebar left c-scrollbar asn-sidebar">
+                <div className="aiz-side-nav-logo-wrap asn-brand">
+                    <Link to="/admin" className="asn-brand-link" onClick={() => onNavigate?.()} title={appName || 'Admin'}>
+                        {collapsed && logoMark ? (
+                            <img className="asn-brand-logo asn-brand-logo-mark" src={logoMark} alt={appName || 'Admin'} />
+                        ) : logo ? (
+                            <img className="asn-brand-logo" src={logo} alt={appName || 'Admin'} />
+                        ) : (
+                            <span className="asn-brand-fallback">{collapsed ? (appName || 'A').charAt(0) : appName || 'Admin'}</span>
+                        )}
                     </Link>
                 </div>
-                <div className="aiz-side-nav-wrap">
-                    <div className="px-3 mb-3 position-relative">
-                        <input
-                            className="form-control bg-transparent rounded-2 form-control-sm text-white fs-14"
-                            type="text"
-                            placeholder="Search in menu"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            id="menu-search"
+
+                <div className="aiz-side-nav-wrap asn-body">
+                    {!collapsed ? (
+                        <div className="asn-search">
+                            <span className="asn-search-icon" aria-hidden="true">
+                                <MenuIcon name="search" />
+                            </span>
+                            <input
+                                className="asn-search-input"
+                                type="search"
+                                placeholder="Search menu…"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                id="menu-search"
+                                autoComplete="off"
+                            />
+                            {query ? (
+                                <button type="button" className="asn-search-clear" onClick={() => setQuery('')} aria-label="Clear search">
+                                    ×
+                                </button>
+                            ) : null}
+                        </div>
+                    ) : null}
+
+                    <nav className="asn-nav" aria-label="Admin">
+                        <MenuList
+                            items={visibleMenu}
+                            openKeys={openKeys}
+                            toggleKey={toggleKey}
+                            forceOpen={!!query.trim()}
+                            onNavigate={onNavigate}
+                            t={t}
+                            collapsed={collapsed}
+                            pathname={location.pathname}
                         />
-                        <span className="absolute-top-right pr-3 mr-3" style={{ marginTop: 10 }}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-                                <path
-                                    d="M176.921-769.231l6.255-6.255a5.99,5.99,0,0,0,1.733.949,5.687,5.687,0,0,0,1.885.329,5.317,5.317,0,0,0,3.9-1.608,5.31,5.31,0,0,0,1.609-3.9,5.322,5.322,0,0,0-1.608-3.9,5.306,5.306,0,0,0-3.9-1.611,5.321,5.321,0,0,0-3.9,1.609,5.312,5.312,0,0,0-1.611,3.9,5.554,5.554,0,0,0,.35,1.946,6.043,6.043,0,0,0,.929,1.672l-6.255,6.255Zm9.874-5.82a4.51,4.51,0,0,1-3.317-1.352,4.51,4.51,0,0,1-1.352-3.317,4.51,4.51,0,0,1,1.352-3.317,4.51,4.51,0,0,1,3.317-1.352,4.51,4.51,0,0,1,3.317,1.352,4.51,4.51,0,0,1,1.352,3.317,4.51,4.51,0,0,1-1.352,3.317A4.51,4.51,0,0,1,186.8-775.051Z"
-                                    transform="translate(-176.307 785.231)"
-                                    fill="#4e5767"
-                                />
-                            </svg>
-                        </span>
-                    </div>
-                    <MenuList
-                        items={visibleMenu}
-                        openKeys={openKeys}
-                        toggleKey={toggleKey}
-                        forceOpen={!!query.trim()}
-                        onNavigate={onNavigate}
-                        t={t}
-                    />
+                        {!collapsed && visibleMenu.length === 0 ? <div className="asn-empty">No menu matches “{query}”</div> : null}
+                    </nav>
                 </div>
-            </div>
+
+                <div className="asn-footer">
+                    <Link to="/admin/support/tickets" className="asn-link asn-help" title="Support" onClick={() => onNavigate?.()}>
+                        <span className="asn-icon">
+                            <MenuIcon name="ticket" />
+                        </span>
+                        <span className="asn-text">Support</span>
+                    </Link>
+                </div>
+            </aside>
         </div>
     );
 }

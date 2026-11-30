@@ -64,6 +64,7 @@ const SellerShopPage = lazy(() => import('../pages/seller/SellerPages').then((m)
 const SellerPlaceholder = lazy(() => import('../pages/seller/SellerPages').then((m) => ({ default: m.SellerPlaceholder })));
 
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
+const AdminProfilePage = lazy(() => import('../pages/admin/AdminProfilePage'));
 const AdminProductsPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminProductsPage })));
 const AdminCategoriesPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminCategoriesPage })));
 const AdminBrandsPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminBrandsPage })));
@@ -174,6 +175,7 @@ export default function AppRouter() {
                         }
                     >
                         <Route index element={<AdminDashboard />} />
+                        <Route path="profile" element={<AdminProfilePage />} />
                         <Route path="products" element={<AdminProductsPage />} />
                         <Route path="categories" element={<AdminCategoriesPage />} />
                         <Route path="brands" element={<AdminBrandsPage />} />

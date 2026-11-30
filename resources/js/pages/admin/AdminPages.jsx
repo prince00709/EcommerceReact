@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { adminApi } from '../../api/client';
 import { Alert, DataTable, PageLoader, PanelCard } from '../../components/ui';
+import { SearchableSelect } from './setup/SetupShared';
 
 /** Generic page for menu items not yet fully ported — keeps every sidenav link usable */
 export function AdminPlaceholderPage() {
@@ -140,13 +141,16 @@ export function AdminOrderShowPage() {
         >
             <div className="mb-3">
                 <label>Delivery status</label>
-                <select className="form-control" value={status} onChange={(e) => setStatus(e.target.value)}>
-                    {['pending', 'confirmed', 'picked_up', 'on_the_way', 'delivered', 'cancelled'].map((s) => (
-                        <option key={s} value={s}>
-                            {s}
-                        </option>
-                    ))}
-                </select>
+                <SearchableSelect
+                    value={status}
+                    onChange={setStatus}
+                    options={['pending', 'confirmed', 'picked_up', 'on_the_way', 'delivered', 'cancelled'].map((s) => ({
+                        value: s,
+                        label: s,
+                    }))}
+                    placeholder="Select status"
+                    searchPlaceholder="Search status…"
+                />
             </div>
             <pre className="fs-12 bg-light p-3 rounded">{JSON.stringify(order, null, 2)}</pre>
         </PanelCard>

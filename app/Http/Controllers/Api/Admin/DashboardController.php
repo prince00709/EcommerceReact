@@ -7,7 +7,9 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\RefundRequest;
 use App\Models\Shop;
+use App\Models\Ticket;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -139,6 +141,20 @@ class DashboardController extends Controller
             ->whereMonth('created_at', Carbon::now()->month)
             ->sum('grand_total');
 
+        $saleToday = (float) Order::where('delivery_status', '!=', 'cancelled')
+            ->whereDate('created_at', Carbon::today())
+            ->sum('grand_total');
+
+        $ordersToday = Order::whereDate('created_at', Carbon::today())->count();
+        $unpaidOrders = Order::where('payment_status', 'unpaid')->where('delivery_status', '!=', 'cancelled')->count();
+        $deliveredOrders = Order::where('delivery_status', 'delivered')->count();
+        $cancelledOrders = Order::where('delivery_status', 'cancelled')->count();
+        $pendingRefunds = RefundRequest::where('refund_status', 0)->count();
+        $openTickets = Ticket::whereNotIn('status', ['solved', 'closed'])->count();
+        $pendingSellers = Shop::where(function ($q) {
+            $q->where('verification_status', 0)->orWhere('registration_approval', 0);
+        })->count();
+
         return response()->json([
             'result' => true,
             'data' => [
@@ -169,10 +185,17 @@ class DashboardController extends Controller
                 'total_confirmed_order' => Order::where('delivery_status', 'confirmed')->count(),
                 'total_picked_up_order' => Order::where('delivery_status', 'picked_up')->count(),
                 'total_shipped_order' => Order::where('delivery_status', 'on_the_way')->count(),
+                'total_delivered_order' => $deliveredOrders,
+                'total_cancelled_order' => $cancelledOrders,
+                'orders_today' => $ordersToday,
+                'unpaid_orders' => $unpaidOrders,
+                'pending_refunds' => $pendingRefunds,
+                'open_tickets' => $openTickets,
+                'pending_sellers' => $pendingSellers,
                 'inhouse_top_categories' => $inhouseTopCategories,
                 'inhouse_top_brands' => $inhouseTopBrands,
                 'total_sellers' => User::where('user_type', 'seller')->whereNotNull('email_verified_at')->count(),
-                'recent_orders' => Order::latest()->take(10)->get(['id', 'code', 'user_id', 'grand_total', 'payment_status', 'delivery_status', 'created_at']),
+                'recent_orders' => Order::latest()->take(12)->get(['id', 'code', 'user_id', 'grand_total', 'payment_status', 'delivery_status', 'created_at']),
                 // backwards-compatible keys used by older React dashboard
                 'counts' => [
                     'customers' => User::where('user_type', 'customer')->count(),
@@ -182,10 +205,16 @@ class DashboardController extends Controller
                     'sellers' => Shop::count(),
                     'orders' => Order::count(),
                     'pending_orders' => Order::where('delivery_status', 'pending')->count(),
+                    'unpaid_orders' => $unpaidOrders,
+                    'pending_refunds' => $pendingRefunds,
+                    'open_tickets' => $openTickets,
+                    'pending_sellers' => $pendingSellers,
+                    'orders_today' => $ordersToday,
                 ],
                 'sales' => [
                     'total' => $totalSale,
-                    'today' => (float) Order::where('delivery_status', '!=', 'cancelled')->whereDate('created_at', Carbon::today())->sum('grand_total'),
+                    'today' => $saleToday,
+                    'today_formatted' => single_price($saleToday),
                 ],
             ],
         ]);

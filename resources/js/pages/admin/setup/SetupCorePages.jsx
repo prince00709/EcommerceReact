@@ -12,6 +12,7 @@ import {
     StatusBadge,
     ListPager,
     EmptyTableRow,
+    SearchableSelect,
     setupCrumbs,
     isActive,
     parseListResponse,
@@ -26,6 +27,131 @@ function msg(res, fallback) {
     return res?.data?.message || fallback;
 }
 
+/** Shared config UI — matches PageHeader + staff-panel language */
+function humanLabel(key) {
+    return String(key || '')
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .replace(/\bId\b/g, 'ID')
+        .replace(/\bUrl\b/g, 'URL')
+        .replace(/\bAws\b/g, 'AWS')
+        .replace(/\bSmtp\b/g, 'SMTP')
+        .replace(/\bApi\b/g, 'API');
+}
+
+function CfgSection({ title, hint, children, className = '', action }) {
+    return (
+        <Panel title={title} action={action} className={`staff-panel cfg-section mb-3 ${className}`.trim()}>
+            {hint ? <p className="cfg-section-hint">{hint}</p> : null}
+            <div className="cfg-section-body">{children}</div>
+        </Panel>
+    );
+}
+
+function CfgStatus({ items }) {
+    return (
+        <div className="row gutters-16 mb-4">
+            {items.map((item) => (
+                <div className="col-md-4 mb-3" key={item.label}>
+                    <div className="staff-stat">
+                        <div className="staff-stat-label">{item.label}</div>
+                        <div className="staff-stat-value cfg-stat-value">{item.value}</div>
+                        {item.hint ? (
+                            <div className="staff-stat-link" style={{ pointerEvents: 'none', color: '#64748b' }}>
+                                {item.hint}
+                            </div>
+                        ) : null}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function CfgField({ label, hint, children, wide = false }) {
+    return (
+        <div className={`cfg-field${wide ? ' is-wide' : ''}`}>
+            <label className="cfg-label">
+                {label}
+                {hint ? <span className="cfg-hint">{hint}</span> : null}
+            </label>
+            <div className="cfg-control">{children}</div>
+        </div>
+    );
+}
+
+function CfgInput({ type = 'text', value, onChange, placeholder, disabled, mono = false }) {
+    return (
+        <input
+            className={`form-control cfg-input${mono ? ' is-mono' : ''}`}
+            type={type}
+            value={value ?? ''}
+            placeholder={placeholder}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+            autoComplete="off"
+        />
+    );
+}
+
+function CfgTextarea({ value, onChange, rows = 5, placeholder }) {
+    return (
+        <textarea
+            className="form-control cfg-input"
+            rows={rows}
+            value={value ?? ''}
+            placeholder={placeholder}
+            onChange={(e) => onChange(e.target.value)}
+        />
+    );
+}
+
+function CfgSelect({ value, onChange, options, placeholder = 'Select…', searchPlaceholder = 'Type to search…' }) {
+    return (
+        <SearchableSelect
+            value={value}
+            onChange={onChange}
+            options={options}
+            placeholder={placeholder}
+            searchPlaceholder={searchPlaceholder}
+            getOptionValue={(o) => String(o.value)}
+            getOptionLabel={(o) => String(o.label)}
+        />
+    );
+}
+
+function CfgSwitch({ label, checked, onChange, hint }) {
+    return (
+        <div className="cfg-switch-row">
+            <div className="cfg-switch-meta">
+                <div className="cfg-label mb-0">{label}</div>
+                {hint ? <div className="cfg-hint d-block mt-1">{hint}</div> : null}
+            </div>
+            <Toggle label="" checked={checked} onChange={onChange} />
+        </div>
+    );
+}
+
+function CfgSave({ saving, label = 'Save changes', disabled = false }) {
+    return (
+        <div className="cfg-save-bar">
+            <button type="submit" className="btn btn-primary rounded-2 px-4" disabled={saving || disabled}>
+                {saving ? 'Saving…' : label}
+            </button>
+        </div>
+    );
+}
+
+/** Wrap form content so Save always sits under the left column like SMTP. */
+function CfgFormCol({ children, className = 'col-xl-8' }) {
+    return <div className={`${className} cfg-form-col`}>{children}</div>;
+}
+
+function CfgPill({ on, onLabel = 'Enabled', offLabel = 'Disabled' }) {
+    return <span className={`cfg-pill${on ? ' is-on' : ''}`}>{on ? onLabel : offLabel}</span>;
+}
+
+/* Keep legacy helpers for Tax / Pickup pages */
 function SetupStat({ label, value, hint }) {
     return (
         <div className="staff-stat">
@@ -49,46 +175,6 @@ function HowItWorks({ title = 'How it works', steps = [] }) {
                 ))}
             </ol>
         </div>
-    );
-}
-
-function ConfigCard({ title, subtitle, badge, children, className = '' }) {
-    return (
-        <div className={`setup-config-card ${className}`.trim()}>
-            <div className="setup-config-card-head">
-                <div>
-                    <h5 className="mb-0">{title}</h5>
-                    {subtitle ? <p className="setup-config-card-sub mb-0">{subtitle}</p> : null}
-                </div>
-                {badge ? <span className={`setup-config-badge ${badge.on ? 'is-on' : 'is-off'}`}>{badge.label}</span> : null}
-            </div>
-            <div className="setup-config-card-body">{children}</div>
-        </div>
-    );
-}
-
-function SaveBar({ saving, label = 'Save changes', disabled = false }) {
-    return (
-        <div className="setup-save-bar">
-            <button type="submit" className="btn btn-primary px-4" disabled={saving || disabled}>
-                {saving ? 'Saving…' : label}
-            </button>
-        </div>
-    );
-}
-
-function EnvInput({ label, hint, type, value, onChange, placeholder }) {
-    return (
-        <Field label={label} hint={hint}>
-            <input
-                className="form-control"
-                type={type || (String(label).toLowerCase().includes('secret') || String(label).toLowerCase().includes('password') ? 'password' : 'text')}
-                value={value ?? ''}
-                placeholder={placeholder}
-                onChange={(e) => onChange(e.target.value)}
-                autoComplete="off"
-            />
-        </Field>
     );
 }
 
@@ -502,14 +588,16 @@ export function PickupPointsPage() {
                         <input className="form-control" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
                     </Field>
                     <Field label="Assigned staff">
-                        <select className="form-control" value={form.staff_id} onChange={(e) => setForm((f) => ({ ...f, staff_id: e.target.value }))}>
-                            <option value="">None</option>
-                            {staffs.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.name}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={form.staff_id}
+                            onChange={(val) => setForm((f) => ({ ...f, staff_id: val }))}
+                            options={[
+                                { value: '', label: 'None' },
+                                ...staffs.map((s) => ({ value: String(s.id), label: s.name })),
+                            ]}
+                            placeholder="None"
+                            searchPlaceholder="Search staff…"
+                        />
                     </Field>
                     <Toggle label="Pickup enabled" checked={form.pick_up_status} onChange={(v) => setForm((f) => ({ ...f, pick_up_status: v }))} />
                     {drawerActions({ saving, onCancel: closeDrawer })}
@@ -577,73 +665,57 @@ export function SmtpSettingsPage() {
     if (loading) return <PageLoader label="Loading SMTP…" />;
 
     const driver = (form.MAIL_DRIVER || 'smtp').toLowerCase();
+    const configured = !!(form.MAIL_HOST && form.MAIL_FROM_ADDRESS);
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="SMTP settings"
+                title="SMTP Settings"
                 description="Outgoing mail for orders, password resets, and account notifications."
                 crumbs={setupCrumbs('SMTP')}
             />
-
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Driver" value={driver || '—'} hint="MAIL_DRIVER" />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Host" value={form.MAIL_HOST || '—'} hint={form.MAIL_PORT ? `Port ${form.MAIL_PORT}` : 'MAIL_HOST'} />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="From" value={form.MAIL_FROM_ADDRESS || '—'} hint={form.MAIL_FROM_NAME || 'MAIL_FROM_ADDRESS'} />
-                </div>
-            </div>
-
-            <div className="row gutters-16">
-                <div className="col-xl-8 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard title="Mail server" subtitle="Credentials from your email provider (Gmail, SES, Mailgun, etc.)">
-                            <div className="row gutters-16">
+            <CfgStatus
+                items={[
+                    { label: 'Driver', value: driver || '—', hint: 'MAIL_DRIVER' },
+                    { label: 'Host', value: form.MAIL_HOST || '—', hint: form.MAIL_PORT ? `Port ${form.MAIL_PORT}` : 'MAIL_HOST' },
+                    { label: 'Status', value: configured ? 'Ready' : 'Incomplete', hint: configured ? 'Host + from set' : 'Fill host & from' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8 mb-3">
+                        <CfgSection
+                            title="Mail configuration"
+                            hint="Server credentials and the From identity used on every outgoing email."
+                        >
+                            <div className="cfg-grid">
                                 {SMTP_KEYS.map((key) => (
-                                    <div className="col-md-6" key={key}>
-                                        <EnvInput
-                                            label={key.replace(/_/g, ' ')}
+                                    <CfgField key={key} label={humanLabel(key)}>
+                                        <CfgInput
                                             type={key.includes('PASSWORD') ? 'password' : 'text'}
                                             value={form[key]}
                                             onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                            mono
                                         />
-                                    </div>
+                                    </CfgField>
                                 ))}
                             </div>
-                            <SaveBar saving={saving} label="Save SMTP" />
-                        </ConfigCard>
-                    </form>
+                        </CfgSection>
+                        <CfgSave saving={saving} label="Save SMTP" />
+                    </div>
+                    <div className="col-xl-4 mb-3">
+                        <CfgSection title="Send test email" hint="Saves are applied first — use this after updating settings.">
+                            <CfgField label="Recipient email" wide>
+                                <CfgInput type="email" value={testEmail} onChange={setTestEmail} placeholder="you@example.com" />
+                            </CfgField>
+                            <button type="button" className="btn btn-soft-primary btn-block rounded-2" disabled={testing} onClick={onTest}>
+                                {testing ? 'Sending…' : 'Send test'}
+                            </button>
+                        </CfgSection>
+                    </div>
                 </div>
-                <div className="col-xl-4 mb-3">
-                    <ConfigCard title="Send test email" subtitle="Verify the server can deliver mail">
-                        <Field label="Recipient">
-                            <input
-                                type="email"
-                                className="form-control"
-                                placeholder="you@example.com"
-                                value={testEmail}
-                                onChange={(e) => setTestEmail(e.target.value)}
-                            />
-                        </Field>
-                        <button type="button" className="btn btn-soft-primary btn-block" disabled={testing} onClick={onTest}>
-                            {testing ? 'Sending…' : 'Send test'}
-                        </button>
-                    </ConfigCard>
-                    <HowItWorks
-                        title="Checklist"
-                        steps={[
-                            'Save host, port, username, password, and encryption.',
-                            'Set From address to a mailbox your provider allows.',
-                            'Send a test email before going live.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -697,73 +769,59 @@ export function OrderConfigPage() {
     if (loading) return <PageLoader label="Loading order config…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="Order configuration"
-                description="Checkout rules for the smallest order customers can place."
+                title="Order Configuration"
+                description="Minimum cart total required before customers can check out."
                 crumbs={setupCrumbs('Order')}
             />
-
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-6 mb-3">
-                    <SetupStat
-                        label="Minimum order rule"
-                        value={form.minimum_order_amount_check ? 'On' : 'Off'}
-                        hint={form.minimum_order_amount_check ? 'Enforced at checkout' : 'No cart minimum'}
-                    />
-                </div>
-                <div className="col-md-6 mb-3">
-                    <SetupStat
-                        label="Minimum amount"
-                        value={form.minimum_order_amount_check ? form.minimum_order_amount || '0' : '—'}
-                        hint="In system default currency"
-                    />
-                </div>
-            </div>
-
-            <div className="row gutters-16">
-                <div className="col-xl-7 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard
+            <CfgStatus
+                items={[
+                    {
+                        label: 'Rule',
+                        value: form.minimum_order_amount_check ? 'On' : 'Off',
+                        hint: form.minimum_order_amount_check ? 'Enforced at checkout' : 'No cart minimum',
+                    },
+                    {
+                        label: 'Minimum amount',
+                        value: form.minimum_order_amount_check ? form.minimum_order_amount || '0' : '—',
+                        hint: 'Default currency',
+                    },
+                    {
+                        label: 'Applies to',
+                        value: 'Checkout',
+                        hint: 'Before shipping & discounts',
+                    },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8 mb-3">
+                        <CfgSection
                             title="Minimum order"
-                            subtitle="Block checkout when the cart subtotal is below this amount"
-                            badge={{
-                                on: form.minimum_order_amount_check,
-                                label: form.minimum_order_amount_check ? 'Enabled' : 'Disabled',
-                            }}
+                            hint="Compared to cart subtotal before shipping and discounts."
+                            action={<CfgPill on={form.minimum_order_amount_check} />}
                         >
-                            <Toggle
-                                label="Enable minimum order amount check"
+                            <CfgSwitch
+                                label="Require minimum order amount"
                                 checked={form.minimum_order_amount_check}
                                 onChange={(v) => setForm((f) => ({ ...f, minimum_order_amount_check: v }))}
                             />
-                            <Field label="Minimum order amount" hint="Compared against cart total before shipping and discounts.">
-                                <input
+                            <CfgField label="Minimum amount" hint="System default currency" wide>
+                                <CfgInput
                                     type="number"
-                                    min="0"
-                                    step="any"
-                                    className="form-control"
-                                    disabled={!form.minimum_order_amount_check}
                                     value={form.minimum_order_amount}
-                                    onChange={(e) => setForm((f) => ({ ...f, minimum_order_amount: e.target.value }))}
+                                    onChange={(v) => setForm((f) => ({ ...f, minimum_order_amount: v }))}
+                                    disabled={!form.minimum_order_amount_check}
                                     placeholder="0"
                                 />
-                            </Field>
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                            </CfgField>
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-5 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Turn on the minimum order check.',
-                            'Enter the lowest cart total you will accept.',
-                            'Customers below that amount cannot complete checkout.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -834,59 +892,103 @@ export function FilesystemPage() {
     const driver = form.FILESYSTEM_DRIVER || 'local';
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="File system & cache"
-                description="Where uploads live, and which drivers power cache and sessions."
+                title="File System & Cache"
+                description="Upload storage, cloud credentials, and cache / session drivers."
                 crumbs={setupCrumbs('Filesystem')}
             />
-
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Storage driver" value={driver} hint="Product images & uploads" />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Cache" value={form.CACHE_DRIVER || '—'} hint="CACHE_DRIVER" />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Session" value={form.SESSION_DRIVER || '—'} hint="SESSION_DRIVER" />
-                </div>
-            </div>
-
+            <CfgStatus
+                items={[
+                    { label: 'Storage', value: String(driver).toUpperCase(), hint: 'FILESYSTEM_DRIVER' },
+                    { label: 'Cache', value: form.CACHE_DRIVER || '—', hint: 'CACHE_DRIVER' },
+                    { label: 'Session', value: form.SESSION_DRIVER || '—', hint: 'SESSION_DRIVER' },
+                ]}
+            />
             <form onSubmit={onSave}>
                 <div className="row gutters-16">
                     {FS_GROUPS.map((g) => (
-                        <div className="col-xl-6 mb-3" key={g.title}>
-                            <ConfigCard title={g.title} subtitle={`${g.keys.length} settings`}>
-                                {g.keys.map((key) =>
-                                    key === 'FILESYSTEM_DRIVER' ? (
-                                        <Field key={key} label={key} hint="local keeps files on this server; s3 / backblaze use cloud storage.">
-                                            <select
-                                                className="form-control"
-                                                value={form[key] ?? 'local'}
-                                                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                                            >
-                                                <option value="local">local</option>
-                                                <option value="s3">aws / s3</option>
-                                                <option value="backblaze">backblaze</option>
-                                            </select>
-                                        </Field>
-                                    ) : (
-                                        <EnvInput
-                                            key={key}
-                                            label={key}
-                                            type={key.includes('PASSWORD') || key.includes('SECRET') ? 'password' : 'text'}
-                                            value={form[key]}
-                                            onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
-                                        />
-                                    )
-                                )}
-                            </ConfigCard>
+                        <div className="col-xl-6" key={g.title}>
+                            <CfgSection
+                                title={g.title}
+                                hint={
+                                    g.title === 'Driver'
+                                        ? 'Local stores files on this server. S3 and Backblaze use the cloud.'
+                                        : undefined
+                                }
+                            >
+                                <div className="cfg-grid">
+                                    {g.keys.map((key) => {
+                                        if (key === 'FILESYSTEM_DRIVER') {
+                                            return (
+                                                <CfgField key={key} label="Filesystem driver" wide>
+                                                    <CfgSelect
+                                                        value={form[key] ?? 'local'}
+                                                        onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                                        options={[
+                                                            { value: 'local', label: 'Local' },
+                                                            { value: 's3', label: 'AWS S3' },
+                                                            { value: 'backblaze', label: 'Backblaze' },
+                                                        ]}
+                                                        searchPlaceholder="Search driver…"
+                                                    />
+                                                </CfgField>
+                                            );
+                                        }
+                                        if (key === 'CACHE_DRIVER') {
+                                            return (
+                                                <CfgField key={key} label="Cache driver">
+                                                    <CfgSelect
+                                                        value={form[key] ?? 'file'}
+                                                        onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                                        options={[
+                                                            { value: 'file', label: 'File' },
+                                                            { value: 'redis', label: 'Redis' },
+                                                            { value: 'database', label: 'Database' },
+                                                            { value: 'array', label: 'Array' },
+                                                            { value: 'memcached', label: 'Memcached' },
+                                                        ]}
+                                                        searchPlaceholder="Search driver…"
+                                                    />
+                                                </CfgField>
+                                            );
+                                        }
+                                        if (key === 'SESSION_DRIVER') {
+                                            return (
+                                                <CfgField key={key} label="Session driver">
+                                                    <CfgSelect
+                                                        value={form[key] ?? 'file'}
+                                                        onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                                        options={[
+                                                            { value: 'file', label: 'File' },
+                                                            { value: 'cookie', label: 'Cookie' },
+                                                            { value: 'database', label: 'Database' },
+                                                            { value: 'redis', label: 'Redis' },
+                                                            { value: 'array', label: 'Array' },
+                                                        ]}
+                                                        searchPlaceholder="Search driver…"
+                                                    />
+                                                </CfgField>
+                                            );
+                                        }
+                                        return (
+                                            <CfgField key={key} label={humanLabel(key)} wide={g.keys.length === 1}>
+                                                <CfgInput
+                                                    type={key.includes('PASSWORD') || key.includes('SECRET') ? 'password' : 'text'}
+                                                    value={form[key]}
+                                                    onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                                    mono
+                                                />
+                                            </CfgField>
+                                        );
+                                    })}
+                                </div>
+                            </CfgSection>
                         </div>
                     ))}
                 </div>
-                <SaveBar saving={saving} label="Save configuration" />
+                <CfgSave saving={saving} label="Save configuration" />
             </form>
         </div>
     );
@@ -950,58 +1052,50 @@ export function SocialLoginPage() {
     const enabledCount = SOCIAL_PROVIDERS.filter((p) => isActive(toggles[p.toggle])).length;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="Social media logins"
-                description="Let customers sign in with Google, Facebook, Twitter, or Apple."
+                title="Social Media Logins"
+                description="OAuth providers for customer sign-in — Google, Facebook, Twitter, Apple."
                 crumbs={setupCrumbs('Social login')}
             />
-
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Providers" value={SOCIAL_PROVIDERS.length} hint="Configured below" />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Enabled" value={enabledCount} hint="Visible on login / register" />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Credentials" value="OAuth" hint="Client ID + secret from each console" />
-                </div>
-            </div>
-
+            <CfgStatus
+                items={[
+                    { label: 'Providers', value: String(SOCIAL_PROVIDERS.length), hint: 'Available below' },
+                    { label: 'Enabled', value: String(enabledCount), hint: 'Shown on login / register' },
+                    { label: 'Auth type', value: 'OAuth', hint: 'Client ID + secret' },
+                ]}
+            />
             <form onSubmit={onSave}>
                 <div className="row gutters-16">
                     {SOCIAL_PROVIDERS.map((p) => {
                         const on = isActive(toggles[p.toggle]);
                         return (
-                            <div className="col-xl-6 mb-3" key={p.toggle}>
-                                <ConfigCard
-                                    title={p.title}
-                                    subtitle={`Enable ${p.title} login and paste app credentials`}
-                                    badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
-                                    className="setup-social-card"
-                                >
-                                    <Toggle
+                            <div className="col-xl-6" key={p.toggle}>
+                                <CfgSection title={p.title} action={<CfgPill on={on} />}>
+                                    <CfgSwitch
                                         label={`Enable ${p.title} login`}
                                         checked={on}
                                         onChange={(v) => setToggles((t) => ({ ...t, [p.toggle]: v ? 1 : 0 }))}
                                     />
-                                    {p.env.map((key) => (
-                                        <EnvInput
-                                            key={key}
-                                            label={key}
-                                            type={key.includes('SECRET') ? 'password' : 'text'}
-                                            value={env[key]}
-                                            onChange={(v) => setEnv((f) => ({ ...f, [key]: v }))}
-                                        />
-                                    ))}
-                                </ConfigCard>
+                                    <div className="cfg-grid">
+                                        {p.env.map((key) => (
+                                            <CfgField key={key} label={humanLabel(key)} wide={p.env.length === 1}>
+                                                <CfgInput
+                                                    type={key.includes('SECRET') ? 'password' : 'text'}
+                                                    value={env[key]}
+                                                    onChange={(v) => setEnv((f) => ({ ...f, [key]: v }))}
+                                                    mono
+                                                />
+                                            </CfgField>
+                                        ))}
+                                    </div>
+                                </CfgSection>
                             </div>
                         );
                     })}
                 </div>
-                <SaveBar saving={saving} label="Save social logins" />
+                <CfgSave saving={saving} label="Save social logins" />
             </form>
         </div>
     );
@@ -1050,47 +1144,46 @@ export function FacebookChatPage() {
     if (loading) return <PageLoader label="Loading…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="Facebook chat"
+                title="Facebook Chat"
                 description="Messenger customer chat widget on the storefront."
                 crumbs={setupCrumbs('Facebook chat')}
             />
-            <div className="row gutters-16">
-                <div className="col-xl-7 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard
-                            title="Messenger widget"
-                            subtitle="Uses your Facebook Page ID for the chat plugin"
-                            badge={{ on: form.facebook_chat, label: form.facebook_chat ? 'Enabled' : 'Disabled' }}
+            <CfgStatus
+                items={[
+                    { label: 'Widget', value: form.facebook_chat ? 'On' : 'Off', hint: 'Storefront chat' },
+                    { label: 'Page ID', value: form.FACEBOOK_PAGE_ID || '—', hint: 'Facebook Page' },
+                    { label: 'Channel', value: 'Messenger', hint: 'Customer support' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8">
+                        <CfgSection
+                            title="Messenger"
+                            hint="Find the numeric Page ID under Facebook Page → About."
+                            action={<CfgPill on={form.facebook_chat} />}
                         >
-                            <Toggle
+                            <CfgSwitch
                                 label="Enable Facebook chat"
                                 checked={form.facebook_chat}
                                 onChange={(v) => setForm((f) => ({ ...f, facebook_chat: v }))}
                             />
-                            <EnvInput
-                                label="Facebook page ID"
-                                hint="Numeric Page ID from Facebook Page settings → About."
-                                value={form.FACEBOOK_PAGE_ID}
-                                onChange={(v) => setForm((f) => ({ ...f, FACEBOOK_PAGE_ID: v }))}
-                                placeholder="e.g. 123456789012345"
-                            />
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                            <CfgField label="Facebook page ID" wide>
+                                <CfgInput
+                                    value={form.FACEBOOK_PAGE_ID}
+                                    onChange={(v) => setForm((f) => ({ ...f, FACEBOOK_PAGE_ID: v }))}
+                                    placeholder="123456789012345"
+                                    mono
+                                />
+                            </CfgField>
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-5 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Create or open your Facebook Page.',
-                            'Copy the Page ID into the field.',
-                            'Enable the widget and save — it appears on the storefront.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -1152,71 +1245,60 @@ export function WhatsappChatPage() {
     if (loading) return <PageLoader label="Loading…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="WhatsApp chat"
-                description="Floating chat button and optional order messages via WhatsApp."
+                title="WhatsApp Chat"
+                description="Floating chat button and optional order notifications."
                 crumbs={setupCrumbs('WhatsApp')}
             />
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Chat widget" value={form.whatsapp_chat ? 'On' : 'Off'} />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Order via WhatsApp" value={form.whatsapp_order ? 'On' : 'Off'} />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Number" value={form.WHATSAPP_NUMBER || '—'} hint="Include country code" />
-                </div>
-            </div>
-            <div className="row gutters-16">
-                <div className="col-xl-8 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard title="WhatsApp settings" subtitle="Storefront button and order notification template">
-                            <Toggle
+            <CfgStatus
+                items={[
+                    { label: 'Chat widget', value: form.whatsapp_chat ? 'On' : 'Off' },
+                    { label: 'Order via WhatsApp', value: form.whatsapp_order ? 'On' : 'Off' },
+                    { label: 'Number', value: form.WHATSAPP_NUMBER || '—', hint: 'With country code' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8">
+                        <CfgSection title="Features">
+                            <CfgSwitch
                                 label="WhatsApp chat widget"
                                 checked={form.whatsapp_chat}
                                 onChange={(v) => setForm((f) => ({ ...f, whatsapp_chat: v }))}
                             />
-                            <Toggle
+                            <CfgSwitch
                                 label="Order via WhatsApp"
                                 checked={form.whatsapp_order}
                                 onChange={(v) => setForm((f) => ({ ...f, whatsapp_order: v }))}
                             />
-                            <Toggle
+                            <CfgSwitch
                                 label="Include seller products on order message"
                                 checked={form.whatsapp_order_seller_prods}
                                 onChange={(v) => setForm((f) => ({ ...f, whatsapp_order_seller_prods: v }))}
                             />
-                            <EnvInput
-                                label="WhatsApp number"
-                                hint="Full international number without + or spaces works best (e.g. 8801XXXXXXXXX)."
-                                value={form.WHATSAPP_NUMBER}
-                                onChange={(v) => setForm((f) => ({ ...f, WHATSAPP_NUMBER: v }))}
-                            />
-                            <Field label="Order message template" hint="Placeholders from your theme are kept as-is.">
-                                <textarea
-                                    className="form-control"
-                                    rows={6}
-                                    value={form.order_messege_template}
-                                    onChange={(e) => setForm((f) => ({ ...f, order_messege_template: e.target.value }))}
+                        </CfgSection>
+                        <CfgSection title="Contact & template" hint="Use country code without + (example: 8801XXXXXXXXX).">
+                            <CfgField label="WhatsApp number" wide>
+                                <CfgInput
+                                    value={form.WHATSAPP_NUMBER}
+                                    onChange={(v) => setForm((f) => ({ ...f, WHATSAPP_NUMBER: v }))}
+                                    mono
                                 />
-                            </Field>
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                            </CfgField>
+                            <CfgField label="Order message template" wide>
+                                <CfgTextarea
+                                    value={form.order_messege_template}
+                                    onChange={(v) => setForm((f) => ({ ...f, order_messege_template: v }))}
+                                    rows={6}
+                                />
+                            </CfgField>
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-4 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Enter the business WhatsApp number with country code.',
-                            'Enable the floating chat widget for visitors.',
-                            'Optionally enable order-via-WhatsApp and customize the template.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -1268,49 +1350,46 @@ export function FacebookCommentPage() {
     if (loading) return <PageLoader label="Loading…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="Facebook comment"
+                title="Facebook Comment"
                 description="Facebook Comments plugin for blog posts."
                 crumbs={setupCrumbs('Facebook comment')}
             />
-            <div className="row gutters-16">
-                <div className="col-xl-7 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard
+            <CfgStatus
+                items={[
+                    { label: 'Plugin', value: form.facebook_comment ? 'On' : 'Off' },
+                    { label: 'App ID', value: form.FACEBOOK_APP_ID || '—', hint: 'developers.facebook.com' },
+                    { label: 'Used on', value: 'Blog posts', hint: 'Comment threads' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8">
+                        <CfgSection
                             title="Comments plugin"
-                            subtitle="Requires a Facebook App ID"
-                            badge={{
-                                on: form.facebook_comment,
-                                label: form.facebook_comment ? 'Enabled' : 'Disabled',
-                            }}
+                            hint="Requires a Facebook App ID from developers.facebook.com."
+                            action={<CfgPill on={form.facebook_comment} />}
                         >
-                            <Toggle
+                            <CfgSwitch
                                 label="Enable Facebook comments"
                                 checked={form.facebook_comment}
                                 onChange={(v) => setForm((f) => ({ ...f, facebook_comment: v }))}
                             />
-                            <EnvInput
-                                label="Facebook App ID"
-                                value={form.FACEBOOK_APP_ID}
-                                onChange={(v) => setForm((f) => ({ ...f, FACEBOOK_APP_ID: v }))}
-                                placeholder="App ID from developers.facebook.com"
-                            />
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                            <CfgField label="Facebook App ID" wide>
+                                <CfgInput
+                                    value={form.FACEBOOK_APP_ID}
+                                    onChange={(v) => setForm((f) => ({ ...f, FACEBOOK_APP_ID: v }))}
+                                    placeholder="App ID"
+                                    mono
+                                />
+                            </CfgField>
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-5 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Create a Facebook App and copy the App ID.',
-                            'Paste it here and enable comments.',
-                            'Comments appear on blog detail pages that support the plugin.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -1366,93 +1445,74 @@ export function GoogleAnalyticsPage() {
     ).length;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
-                title="Analytics tools"
+                title="Analytics Tools"
                 description="Google Analytics, Tag Manager, and Meta Pixel for storefront tracking."
                 crumbs={setupCrumbs('Google', 'Analytics')}
             />
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Tools enabled" value={`${toolsOn} / 3`} />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="GA tracking" value={env.TRACKING_ID || '—'} hint="TRACKING_ID" />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="GTM" value={env.GOOGLE_TAG_MANAGER_ID || '—'} hint="Container ID" />
-                </div>
-            </div>
+            <CfgStatus
+                items={[
+                    { label: 'Tools on', value: `${toolsOn} / 3`, hint: 'Active trackers' },
+                    { label: 'GA ID', value: env.TRACKING_ID || '—', hint: 'TRACKING_ID' },
+                    { label: 'GTM', value: env.GOOGLE_TAG_MANAGER_ID || '—', hint: 'Container' },
+                ]}
+            />
             <form onSubmit={onSave}>
                 <div className="row gutters-16">
-                    <div className="col-xl-4 mb-3">
-                        <ConfigCard
-                            title="Google Analytics"
-                            subtitle="Measurement / tracking ID"
-                            badge={{
-                                on: isActive(toggles.google_analytics),
-                                label: isActive(toggles.google_analytics) ? 'On' : 'Off',
-                            }}
-                        >
-                            <Toggle
-                                label="Enable Google Analytics"
+                    <div className="col-xl-4">
+                        <CfgSection title="Google Analytics" action={<CfgPill on={isActive(toggles.google_analytics)} />}>
+                            <CfgSwitch
+                                label="Enable Analytics"
                                 checked={isActive(toggles.google_analytics)}
                                 onChange={(v) => setToggles((t) => ({ ...t, google_analytics: v ? 1 : 0 }))}
                             />
-                            <EnvInput
-                                label="Tracking ID"
-                                value={env.TRACKING_ID}
-                                onChange={(v) => setEnv((f) => ({ ...f, TRACKING_ID: v }))}
-                                placeholder="G-XXXXXXXX or UA-…"
-                            />
-                        </ConfigCard>
+                            <CfgField label="Tracking ID" wide>
+                                <CfgInput
+                                    value={env.TRACKING_ID}
+                                    onChange={(v) => setEnv((f) => ({ ...f, TRACKING_ID: v }))}
+                                    placeholder="G-XXXXXXXX"
+                                    mono
+                                />
+                            </CfgField>
+                        </CfgSection>
                     </div>
-                    <div className="col-xl-4 mb-3">
-                        <ConfigCard
-                            title="Tag Manager"
-                            subtitle="GTM container"
-                            badge={{
-                                on: isActive(toggles.google_tag_manager),
-                                label: isActive(toggles.google_tag_manager) ? 'On' : 'Off',
-                            }}
-                        >
-                            <Toggle
-                                label="Enable Google Tag Manager"
+                    <div className="col-xl-4">
+                        <CfgSection title="Tag Manager" action={<CfgPill on={isActive(toggles.google_tag_manager)} />}>
+                            <CfgSwitch
+                                label="Enable Tag Manager"
                                 checked={isActive(toggles.google_tag_manager)}
                                 onChange={(v) => setToggles((t) => ({ ...t, google_tag_manager: v ? 1 : 0 }))}
                             />
-                            <EnvInput
-                                label="GTM ID"
-                                value={env.GOOGLE_TAG_MANAGER_ID}
-                                onChange={(v) => setEnv((f) => ({ ...f, GOOGLE_TAG_MANAGER_ID: v }))}
-                                placeholder="GTM-XXXXXXX"
-                            />
-                        </ConfigCard>
+                            <CfgField label="Container ID" wide>
+                                <CfgInput
+                                    value={env.GOOGLE_TAG_MANAGER_ID}
+                                    onChange={(v) => setEnv((f) => ({ ...f, GOOGLE_TAG_MANAGER_ID: v }))}
+                                    placeholder="GTM-XXXXXXX"
+                                    mono
+                                />
+                            </CfgField>
+                        </CfgSection>
                     </div>
-                    <div className="col-xl-4 mb-3">
-                        <ConfigCard
-                            title="Meta Pixel"
-                            subtitle="Facebook / Instagram ads"
-                            badge={{
-                                on: isActive(toggles.facebook_pixel),
-                                label: isActive(toggles.facebook_pixel) ? 'On' : 'Off',
-                            }}
-                        >
-                            <Toggle
-                                label="Enable Facebook Pixel"
+                    <div className="col-xl-4">
+                        <CfgSection title="Meta Pixel" action={<CfgPill on={isActive(toggles.facebook_pixel)} />}>
+                            <CfgSwitch
+                                label="Enable Pixel"
                                 checked={isActive(toggles.facebook_pixel)}
                                 onChange={(v) => setToggles((t) => ({ ...t, facebook_pixel: v ? 1 : 0 }))}
                             />
-                            <EnvInput
-                                label="Pixel ID"
-                                value={env.FACEBOOK_PIXEL_ID}
-                                onChange={(v) => setEnv((f) => ({ ...f, FACEBOOK_PIXEL_ID: v }))}
-                            />
-                        </ConfigCard>
+                            <CfgField label="Pixel ID" wide>
+                                <CfgInput
+                                    value={env.FACEBOOK_PIXEL_ID}
+                                    onChange={(v) => setEnv((f) => ({ ...f, FACEBOOK_PIXEL_ID: v }))}
+                                    mono
+                                />
+                            </CfgField>
+                        </CfgSection>
                     </div>
                 </div>
-                <SaveBar saving={saving} label="Save analytics" />
+                <CfgSave saving={saving} label="Save analytics" />
             </form>
         </div>
     );
@@ -1500,54 +1560,54 @@ export function GoogleRecaptchaPage() {
     if (loading) return <PageLoader label="Loading reCAPTCHA…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
                 title="Google reCAPTCHA"
                 description="Bot protection for login, register, and other public forms."
                 crumbs={setupCrumbs('Google', 'reCAPTCHA')}
             />
-            <div className="row gutters-16">
-                <div className="col-xl-7 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard
+            <CfgStatus
+                items={[
+                    { label: 'Status', value: on ? 'On' : 'Off', hint: 'Form protection' },
+                    { label: 'Threshold', value: env.RECAPTCHA_SCORE_THRESHOLD || '—', hint: '0–1 score' },
+                    { label: 'Version', value: 'v3', hint: 'Invisible challenge' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8">
+                        <CfgSection
                             title="reCAPTCHA v3"
-                            subtitle="Site key, secret, and score threshold"
-                            badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                            hint="Score threshold is 0–1. Higher is stricter. Typical: 0.5."
+                            action={<CfgPill on={on} />}
                         >
-                            <Toggle label="Enable reCAPTCHA" checked={on} onChange={setOn} />
-                            <EnvInput
-                                label="CAPTCHA_KEY (site key)"
-                                value={env.CAPTCHA_KEY}
-                                onChange={(v) => setEnv((f) => ({ ...f, CAPTCHA_KEY: v }))}
-                            />
-                            <EnvInput
-                                label="RECAPTCHA_SECRET_KEY"
-                                type="password"
-                                value={env.RECAPTCHA_SECRET_KEY}
-                                onChange={(v) => setEnv((f) => ({ ...f, RECAPTCHA_SECRET_KEY: v }))}
-                            />
-                            <EnvInput
-                                label="RECAPTCHA_SCORE_THRESHOLD"
-                                hint="0.0–1.0. Higher = stricter (typical: 0.5)."
-                                value={env.RECAPTCHA_SCORE_THRESHOLD}
-                                onChange={(v) => setEnv((f) => ({ ...f, RECAPTCHA_SCORE_THRESHOLD: v }))}
-                                placeholder="0.5"
-                            />
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                            <CfgSwitch label="Enable reCAPTCHA" checked={on} onChange={setOn} />
+                            <div className="cfg-grid">
+                                <CfgField label="Site key">
+                                    <CfgInput value={env.CAPTCHA_KEY} onChange={(v) => setEnv((f) => ({ ...f, CAPTCHA_KEY: v }))} mono />
+                                </CfgField>
+                                <CfgField label="Secret key">
+                                    <CfgInput
+                                        type="password"
+                                        value={env.RECAPTCHA_SECRET_KEY}
+                                        onChange={(v) => setEnv((f) => ({ ...f, RECAPTCHA_SECRET_KEY: v }))}
+                                        mono
+                                    />
+                                </CfgField>
+                                <CfgField label="Score threshold" wide>
+                                    <CfgInput
+                                        value={env.RECAPTCHA_SCORE_THRESHOLD}
+                                        onChange={(v) => setEnv((f) => ({ ...f, RECAPTCHA_SCORE_THRESHOLD: v }))}
+                                        placeholder="0.5"
+                                    />
+                                </CfgField>
+                            </div>
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-5 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Create keys in the Google reCAPTCHA admin console.',
-                            'Paste site key and secret here.',
-                            'Enable the toggle — forms that support it will verify visitors.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -1602,75 +1662,58 @@ export function GoogleMapPage() {
     if (loading) return <PageLoader label="Loading map…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
                 title="Google Map"
                 description="Maps API key and default pin location for storefront maps."
                 crumbs={setupCrumbs('Google', 'Map')}
             />
-            <div className="row gutters-16 mb-4">
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Maps" value={on ? 'Enabled' : 'Disabled'} />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Latitude" value={location.google_map_latitude || '—'} />
-                </div>
-                <div className="col-md-4 mb-3">
-                    <SetupStat label="Longitude" value={location.google_map_longtitude || '—'} />
-                </div>
-            </div>
-            <div className="row gutters-16">
-                <div className="col-xl-7 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard
+            <CfgStatus
+                items={[
+                    { label: 'Maps', value: on ? 'On' : 'Off' },
+                    { label: 'Latitude', value: location.google_map_latitude || '—' },
+                    { label: 'Longitude', value: location.google_map_longtitude || '—' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8">
+                        <CfgSection
                             title="Map settings"
-                            subtitle="Google Maps JavaScript / Places API key"
-                            badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                            hint="Restrict the API key to your domain in Google Cloud Console."
+                            action={<CfgPill on={on} />}
                         >
-                            <Toggle label="Enable Google Map" checked={on} onChange={setOn} />
-                            <EnvInput
-                                label="Map API key"
-                                type="password"
-                                value={env.MAP_API_KEY}
-                                onChange={(v) => setEnv((f) => ({ ...f, MAP_API_KEY: v }))}
-                            />
-                            <div className="row gutters-16">
-                                <div className="col-md-6">
-                                    <Field label="Default latitude">
-                                        <input
-                                            className="form-control"
-                                            value={location.google_map_latitude ?? ''}
-                                            onChange={(e) => setLocation((l) => ({ ...l, google_map_latitude: e.target.value }))}
-                                            placeholder="23.8103"
-                                        />
-                                    </Field>
-                                </div>
-                                <div className="col-md-6">
-                                    <Field label="Default longitude">
-                                        <input
-                                            className="form-control"
-                                            value={location.google_map_longtitude ?? ''}
-                                            onChange={(e) => setLocation((l) => ({ ...l, google_map_longtitude: e.target.value }))}
-                                            placeholder="90.4125"
-                                        />
-                                    </Field>
-                                </div>
+                            <CfgSwitch label="Enable Google Map" checked={on} onChange={setOn} />
+                            <CfgField label="Map API key" wide>
+                                <CfgInput
+                                    type="password"
+                                    value={env.MAP_API_KEY}
+                                    onChange={(v) => setEnv((f) => ({ ...f, MAP_API_KEY: v }))}
+                                    mono
+                                />
+                            </CfgField>
+                            <div className="cfg-grid">
+                                <CfgField label="Default latitude">
+                                    <CfgInput
+                                        value={location.google_map_latitude ?? ''}
+                                        onChange={(v) => setLocation((l) => ({ ...l, google_map_latitude: v }))}
+                                        placeholder="23.8103"
+                                    />
+                                </CfgField>
+                                <CfgField label="Default longitude">
+                                    <CfgInput
+                                        value={location.google_map_longtitude ?? ''}
+                                        onChange={(v) => setLocation((l) => ({ ...l, google_map_longtitude: v }))}
+                                        placeholder="90.4125"
+                                    />
+                                </CfgField>
                             </div>
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-5 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Create a Maps API key in Google Cloud Console.',
-                            'Restrict it to your domain, then paste it here.',
-                            'Set default lat/lng so maps open near your store.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }
@@ -1713,40 +1756,34 @@ export function GoogleFirebasePage() {
     if (loading) return <PageLoader label="Loading…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-cfg-page">
             <PageHeader
                 kicker="Setup"
                 title="Google Firebase"
-                description="Enable Firebase-powered push notifications for the storefront / app."
+                description="Enable Firebase push notifications for the storefront and app."
                 crumbs={setupCrumbs('Google', 'Firebase')}
             />
-            <div className="row gutters-16">
-                <div className="col-xl-7 mb-3">
-                    <form onSubmit={onSave}>
-                        <ConfigCard
+            <CfgStatus
+                items={[
+                    { label: 'Firebase', value: on ? 'On' : 'Off', hint: 'Feature flag' },
+                    { label: 'Use case', value: 'Push', hint: 'App & storefront' },
+                    { label: 'Requires', value: 'Credentials', hint: 'Env / mobile config' },
+                ]}
+            />
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-8">
+                        <CfgSection
                             title="Firebase"
-                            subtitle="Master switch for Firebase push features"
-                            badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                            hint="Enable only after Firebase credentials are configured in your environment."
+                            action={<CfgPill on={on} />}
                         >
-                            <Toggle label="Enable Google Firebase" checked={on} onChange={setOn} />
-                            <p className="setup-config-note mb-0">
-                                Turn this on only after Firebase project credentials are configured in your environment /
-                                mobile app config. This toggle activates the feature flag used by the storefront.
-                            </p>
-                            <SaveBar saving={saving} />
-                        </ConfigCard>
-                    </form>
+                            <CfgSwitch label="Enable Google Firebase" checked={on} onChange={setOn} />
+                        </CfgSection>
+                        <CfgSave saving={saving} />
+                    </div>
                 </div>
-                <div className="col-xl-5 mb-3">
-                    <HowItWorks
-                        steps={[
-                            'Create a Firebase project and download app credentials.',
-                            'Wire keys into your env / mobile config as documented.',
-                            'Enable this toggle to activate Firebase features in the shop.',
-                        ]}
-                    />
-                </div>
-            </div>
+            </form>
         </div>
     );
 }

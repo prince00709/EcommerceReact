@@ -21,6 +21,7 @@ Route::prefix('spa')->middleware('app_language')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::post('auth/profile', [AuthController::class, 'updateProfile']);
     });
 
     // Storefront helpers that fill V2 gaps

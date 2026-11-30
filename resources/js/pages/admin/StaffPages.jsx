@@ -5,6 +5,7 @@ import PageHeader from '../../components/PageHeader';
 import { PageLoader } from '../../components/ui';
 import { useConfirm } from '../../ui/ConfirmContext';
 import { notify } from '../../ui/notify';
+import { SearchableSelect } from './setup/SetupShared';
 
 const emptyStaffForm = {
     name: '',
@@ -341,19 +342,16 @@ export function AllStaffsPage() {
                         />
                     </Field>
                     <Field label="Role" required>
-                        <select
-                            className="form-control"
+                        <SearchableSelect
                             value={form.role_id}
-                            onChange={(e) => setForm((f) => ({ ...f, role_id: e.target.value }))}
-                            required
-                        >
-                            <option value="">Select role</option>
-                            {roles.map((r) => (
-                                <option key={r.id} value={r.id}>
-                                    {r.name}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={(val) => setForm((f) => ({ ...f, role_id: val }))}
+                            options={[
+                                { value: '', label: 'Select role' },
+                                ...roles.map((r) => ({ value: String(r.id), label: r.name })),
+                            ]}
+                            placeholder="Select role"
+                            searchPlaceholder="Search role…"
+                        />
                     </Field>
                     <Field
                         label="Password"

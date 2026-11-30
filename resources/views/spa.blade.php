@@ -85,24 +85,49 @@
             letter-spacing: -0.02em;
         }
         .aiz-sidebar-wrap,
-        .aiz-sidebar {
-            background: #090909 !important;
+        .aiz-sidebar,
+        .asn-shell,
+        .asn-sidebar,
+        .asn-brand {
+            background: #f4f6f9 !important;
         }
-        .aiz-side-nav-logo-wrap {
-            background: #090909 !important;
+        .aiz-sidebar,
+        .aiz-sidebar.c-scrollbar,
+        .aiz-sidebar-wrap,
+        .aiz-side-nav-wrap,
+        .asn-sidebar,
+        .asn-body {
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
         }
-        .aiz-side-nav-logo-wrap:hover {
-            background: #111111 !important;
+        .aiz-sidebar::-webkit-scrollbar,
+        .aiz-sidebar.c-scrollbar::-webkit-scrollbar,
+        .aiz-sidebar-wrap::-webkit-scrollbar,
+        .aiz-side-nav-wrap::-webkit-scrollbar,
+        .asn-sidebar::-webkit-scrollbar,
+        .asn-body::-webkit-scrollbar {
+            width: 0 !important;
+            height: 0 !important;
+            display: none !important;
         }
-        .aiz-side-nav-logo-wrap > a {
+        .aiz-side-nav-logo-wrap > a,
+        .asn-brand-link {
             display: flex !important;
             justify-content: center;
             align-items: center;
             text-align: center !important;
         }
-        .aiz-side-nav-logo-wrap img {
+        .aiz-side-nav-logo-wrap {
+            height: 64px !important;
+            min-height: 64px !important;
+            max-height: 64px !important;
+            padding: 0.35rem 0.85rem !important;
+        }
+        .aiz-side-nav-logo-wrap img,
+        .asn-brand-logo {
             margin: 0 auto;
-            max-height: 42px;
+            height: 48px;
+            max-height: 48px !important;
         }
         #root {
             min-height: 100vh;

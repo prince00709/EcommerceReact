@@ -15,13 +15,22 @@ export default function AdminLayout() {
     const { settings, languages, locale, setLocale, t } = useApp();
     const navigate = useNavigate();
     const location = useLocation();
-    const [desktopClosed, setDesktopClosed] = useState(false);
+    const [desktopClosed, setDesktopClosed] = useState(() => {
+        try {
+            return localStorage.getItem('admin.sidebar.collapsed') === '1';
+        } catch {
+            return false;
+        }
+    });
+    const [isXl, setIsXl] = useState(() => isDesktop());
     const [mobileOpen, setMobileOpen] = useState(false);
     const [addOpen, setAddOpen] = useState(false);
     const [langOpen, setLangOpen] = useState(false);
+    const [userOpen, setUserOpen] = useState(false);
     const [langBusy, setLangBusy] = useState(false);
     const addRef = useRef(null);
     const langRef = useRef(null);
+    const userRef = useRef(null);
 
     const currentLanguage = useMemo(
         () => (languages || []).find((l) => l.code === locale) || (languages || [])[0] || null,
@@ -37,7 +46,9 @@ export default function AdminLayout() {
     useEffect(() => {
         syncBodyClasses();
         const onResize = () => {
-            if (isDesktop()) {
+            const xl = isDesktop();
+            setIsXl(xl);
+            if (xl) {
                 setMobileOpen(false);
             }
             syncBodyClasses();
@@ -53,17 +64,20 @@ export default function AdminLayout() {
         setMobileOpen(false);
         setAddOpen(false);
         setLangOpen(false);
+        setUserOpen(false);
     }, [location.pathname]);
 
     useEffect(() => {
         const onDoc = (e) => {
             if (addRef.current && !addRef.current.contains(e.target)) setAddOpen(false);
             if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
+            if (userRef.current && !userRef.current.contains(e.target)) setUserOpen(false);
         };
         const onKey = (e) => {
             if (e.key === 'Escape') {
                 setAddOpen(false);
                 setLangOpen(false);
+                setUserOpen(false);
             }
         };
         document.addEventListener('mousedown', onDoc);
@@ -90,7 +104,15 @@ export default function AdminLayout() {
 
     const toggleSidebar = () => {
         if (isDesktop()) {
-            setDesktopClosed((v) => !v);
+            setDesktopClosed((v) => {
+                const next = !v;
+                try {
+                    localStorage.setItem('admin.sidebar.collapsed', next ? '1' : '0');
+                } catch {
+                    /* ignore */
+                }
+                return next;
+            });
         } else {
             setMobileOpen((v) => !v);
         }
@@ -101,14 +123,20 @@ export default function AdminLayout() {
     return (
         <div className="aiz-main-wrapper">
             <div className="aiz-sidebar-overlay" onClick={closeMobile} role="presentation" />
-            <AdminSideNav logo={settings?.admin_logo || settings?.logo} appName={settings?.app_name || 'Vibes'} onNavigate={closeMobile} />
+            <AdminSideNav
+                logo={settings?.admin_logo || settings?.logo_black || settings?.logo}
+                logoMark={settings?.admin_logo_mark || settings?.admin_logo || settings?.logo_black}
+                appName={settings?.app_name || 'Vibes'}
+                onNavigate={closeMobile}
+                collapsed={isXl && desktopClosed}
+            />
 
             <div className="aiz-content-wrapper">
                 <div className="aiz-topbar px-15px px-lg-25px d-flex align-items-center justify-content-between">
-                    <div className="admin-topbar-left d-flex align-items-center">
+                    <div className="admin-topbar-left">
                         <button
                             type="button"
-                            className="btn btn-topbar has-transition btn-icon p-0 d-flex align-items-center mr-2"
+                            className="btn btn-topbar has-transition btn-icon p-0"
                             onClick={toggleSidebar}
                             aria-label="Toggle sidebar"
                         >
@@ -124,7 +152,7 @@ export default function AdminLayout() {
                         <Link
                             to="/"
                             target="_blank"
-                            className="btn btn-topbar has-transition btn-icon btn-circle btn-light p-0 hov-bg-primary hov-svg-white d-flex align-items-center justify-content-center mr-3"
+                            className="btn btn-topbar has-transition btn-icon btn-circle btn-light p-0 hov-bg-primary hov-svg-white"
                             title="Browse Website"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
@@ -132,7 +160,7 @@ export default function AdminLayout() {
                             </svg>
                         </Link>
 
-                        <nav className="admin-topbar-nav d-none d-xl-flex align-items-center">
+                        <nav className="admin-topbar-nav d-none d-xl-flex">
                             <NavLink to="/admin" end className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600${isActive ? ' active' : ''}`}>
                                 {t('Dashboard')}
                             </NavLink>
@@ -147,7 +175,7 @@ export default function AdminLayout() {
                             </NavLink>
                         </nav>
 
-                        <div className="admin-add-wrap d-none d-sm-block position-relative ml-3" ref={addRef}>
+                        <div className="admin-add-wrap d-none d-sm-flex position-relative" ref={addRef}>
                             <button
                                 type="button"
                                 className={`admin-add-btn${addOpen ? ' is-open' : ''}`}
@@ -159,7 +187,9 @@ export default function AdminLayout() {
                                 aria-expanded={addOpen}
                             >
                                 <span>{t('Add New')}</span>
-                                <span className="admin-add-plus">+</span>
+                                <span className="admin-add-plus" aria-hidden="true">
+                                    +
+                                </span>
                             </button>
                             {addOpen && (
                                 <div className="admin-add-menu" role="menu">
@@ -230,21 +260,62 @@ export default function AdminLayout() {
 
                         <div className="admin-topbar-divider" aria-hidden="true" />
 
-                        <div className="admin-user-chip">
-                            <div className="admin-user-avatar" aria-hidden="true">
-                                {(user?.name || 'A').charAt(0)}
-                            </div>
-                            <div className="admin-user-chip-text d-none d-md-block">
-                                <span className="admin-user-chip-name">{user?.name || 'Admin'}</span>
-                                <span className="admin-user-chip-role">{t('Administrator')}</span>
-                            </div>
+                        <div className="admin-user-menu position-relative" ref={userRef}>
                             <button
                                 type="button"
-                                className="admin-logout-btn"
-                                onClick={() => logout().then(() => navigate('/admin/login'))}
+                                className={`admin-user-chip${userOpen ? ' is-open' : ''}`}
+                                onClick={() => {
+                                    setAddOpen(false);
+                                    setLangOpen(false);
+                                    setUserOpen((v) => !v);
+                                }}
+                                aria-haspopup="menu"
+                                aria-expanded={userOpen}
                             >
-                                {t('Logout')}
+                                <span className="admin-user-avatar" aria-hidden="true">
+                                    {user?.avatar_original ? (
+                                        <img src={user.avatar_original} alt="" />
+                                    ) : (
+                                        (user?.name || 'A').charAt(0)
+                                    )}
+                                </span>
+                                <span className="admin-user-chip-text d-none d-md-block">
+                                    <span className="admin-user-chip-name">{user?.name || 'Admin'}</span>
+                                    <span className="admin-user-chip-role">
+                                        {user?.user_type === 'staff' ? t('Staff') : t('Administrator')}
+                                    </span>
+                                </span>
+                                <span className="admin-user-caret" aria-hidden="true">
+                                    ▾
+                                </span>
                             </button>
+                            {userOpen ? (
+                                <div className="admin-user-dropdown" role="menu">
+                                    <div className="admin-user-dropdown-head">
+                                        <strong>{user?.name || 'Admin'}</strong>
+                                        <span>{user?.email}</span>
+                                    </div>
+                                    <Link
+                                        to="/admin/profile"
+                                        className="admin-user-dropdown-item"
+                                        role="menuitem"
+                                        onClick={() => setUserOpen(false)}
+                                    >
+                                        {t('Manage Profile')}
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        className="admin-user-dropdown-item is-danger"
+                                        role="menuitem"
+                                        onClick={() => {
+                                            setUserOpen(false);
+                                            logout().then(() => navigate('/admin/login'));
+                                        }}
+                                    >
+                                        {t('Logout')}
+                                    </button>
+                                </div>
+                            ) : null}
                         </div>
                     </div>
                 </div>
