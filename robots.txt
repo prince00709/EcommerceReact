@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vibesstudiobd.com/sitemap.xml

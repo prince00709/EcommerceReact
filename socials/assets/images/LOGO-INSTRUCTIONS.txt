@@ -1,0 +1,13 @@
+REPLACE THIS PLACEHOLDER WITH THE ORIGINAL VIBES LOGO
+
+Required filename:
+vibes-logo.png
+
+Required location:
+connect/assets/images/vibes-logo.png
+
+Recommended:
+- Transparent PNG
+- 600 × 600 px or larger
+- Minimal empty space
+- Do not rename the file unless you also update index.html
