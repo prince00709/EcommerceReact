@@ -53,6 +53,7 @@ use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\WalletController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\SizeChartController;
+use App\Http\Controllers\SpaController;
 
 /*
   |--------------------------------------------------------------------------
@@ -64,6 +65,9 @@ use App\Http\Controllers\SizeChartController;
   | contains the "web" middleware group. Now create something great!
   |
  */
+
+// Explicit React SPA smoke entry (also reachable via ServeReactSpa middleware).
+Route::get('/app-smoke', SpaController::class)->name('spa.smoke');
 
 // SECURITY: unauthenticated demo/maintenance utility routes disabled in production.
 Route::middleware(['auth', 'admin'])->controller(DemoController::class)->group(function () {

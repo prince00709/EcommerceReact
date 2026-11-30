@@ -25,6 +25,11 @@ class MyfatoorahController extends Controller
      */
     public function __construct()
     {
+        // Guard missing vendor package so route discovery / unrelated requests do not fatally error.
+        if (!class_exists(PaymentMyfatoorahApiV2::class)) {
+            $this->mfObj = null;
+            return;
+        }
 
         // If you want to set the credentials and the mode manually.
         $this->mfObj = new PaymentMyfatoorahApiV2(env('MYFATOORAH_TOKEN'), env('MYFATOORAH_COUNTRY_ISO'), get_setting('myfatoorah_sandbox') == 1 ? true : false);

@@ -1,0 +1,86 @@
+import axiosClient from '../bootstrap';
+
+export const spa = {
+    csrf: () => axiosClient.get('/api/spa/csrf'),
+    bootstrap: () => axiosClient.get('/api/spa/bootstrap'),
+    login: (payload) => axiosClient.post('/api/spa/auth/login', payload),
+    register: (payload) => axiosClient.post('/api/spa/auth/register', payload),
+    me: () => axiosClient.get('/api/spa/auth/me'),
+    logout: () => axiosClient.post('/api/spa/auth/logout'),
+    home: () => axiosClient.get('/api/spa/home'),
+    header: () => axiosClient.get('/api/spa/header'),
+    footer: () => axiosClient.get('/api/spa/footer'),
+    page: (slug) => axiosClient.get(`/api/spa/pages/${slug}`),
+    contact: (payload) => axiosClient.post('/api/spa/contact', payload),
+    subscribe: (payload) => axiosClient.post('/api/spa/subscribe', payload),
+    trackOrder: (params) => axiosClient.get('/api/spa/track-order', { params }),
+    compare: () => axiosClient.get('/api/spa/compare'),
+    compareAdd: (id) => axiosClient.post('/api/spa/compare/add', { id }),
+    setLocale: (code) => axiosClient.post('/api/spa/locale', { code }),
+    setCurrency: (id) => axiosClient.post('/api/spa/currency', { id }),
+};
+
+export const v2 = {
+    products: (params) => axiosClient.get('/api/v2/products', { params }),
+    product: (slug, userId = 0) => axiosClient.get(`/api/v2/products/${slug}/${userId}`),
+    search: (params) => axiosClient.get('/api/v2/products/search', { params }),
+    categoryProducts: (slug, params) => axiosClient.get(`/api/v2/products/category/${slug}`, { params }),
+    brandProducts: (slug, params) => axiosClient.get(`/api/v2/products/brand/${slug}`, { params }),
+    featured: () => axiosClient.get('/api/v2/products/featured'),
+    todaysDeal: () => axiosClient.get('/api/v2/products/todays-deal'),
+    bestSeller: () => axiosClient.get('/api/v2/products/best-seller'),
+    categories: () => axiosClient.get('/api/v2/categories'),
+    brands: () => axiosClient.get('/api/v2/brands'),
+    carts: (params) => axiosClient.get('/api/v2/carts', { params }),
+    addToCart: (payload) => axiosClient.post('/api/v2/carts/add', payload),
+    cartProcess: (payload) => axiosClient.post('/api/v2/carts/process', payload),
+    cartSummary: (params) => axiosClient.get('/api/v2/cart-summary', { params }),
+    applyCoupon: (payload) => axiosClient.post('/api/v2/coupon-apply', payload),
+    removeCoupon: (payload) => axiosClient.post('/api/v2/coupon-remove', payload),
+    orderStore: (payload) => axiosClient.post('/api/v2/order/store', payload),
+    purchaseHistory: (params) => axiosClient.get('/api/v2/purchase-history', { params }),
+    wishlists: () => axiosClient.get('/api/v2/wishlists'),
+    wallet: () => axiosClient.get('/api/v2/wallet/balance'),
+    addresses: () => axiosClient.get('/api/v2/user/shipping/address'),
+    profile: () => axiosClient.get('/api/v2/profile/counters'),
+    shops: (params) => axiosClient.get('/api/v2/shops', { params }),
+    flashDeals: () => axiosClient.get('/api/v2/flash-deals'),
+    blogs: (params) => axiosClient.get('/api/v2/blog-list', { params }),
+    paymentTypes: (params) => axiosClient.get('/api/v2/payment-types', { params }),
+};
+
+export const sellerApi = {
+    dashboard: () => axiosClient.get('/api/v2/seller/dashboard'),
+    products: (params) => axiosClient.get('/api/v2/seller/products', { params }),
+    orders: (params) => axiosClient.get('/api/v2/seller/orders', { params }),
+    shop: () => axiosClient.get('/api/v2/seller/shop'),
+};
+
+export const adminApi = {
+    dashboard: () => axiosClient.get('/api/admin/dashboard'),
+    products: (params) => axiosClient.get('/api/admin/products', { params }),
+    product: (id) => axiosClient.get(`/api/admin/products/${id}`),
+    productStatus: (id, payload) => axiosClient.post(`/api/admin/products/${id}/status`, payload),
+    categories: (params) => axiosClient.get('/api/admin/categories', { params }),
+    brands: (params) => axiosClient.get('/api/admin/brands', { params }),
+    orders: (params) => axiosClient.get('/api/admin/orders', { params }),
+    order: (id) => axiosClient.get(`/api/admin/orders/${id}`),
+    orderUpdate: (id, payload) => axiosClient.post(`/api/admin/orders/${id}`, payload),
+    customers: (params) => axiosClient.get('/api/admin/customers', { params }),
+    sellers: (params) => axiosClient.get('/api/admin/sellers', { params }),
+    coupons: () => axiosClient.get('/api/admin/marketing/coupons'),
+    flashDeals: () => axiosClient.get('/api/admin/marketing/flash-deals'),
+    staff: () => axiosClient.get('/api/admin/staff'),
+    roles: () => axiosClient.get('/api/admin/roles'),
+    reports: () => axiosClient.get('/api/admin/reports'),
+    settings: (params) => axiosClient.get('/api/admin/settings', { params }),
+    settingsUpdate: (payload) => axiosClient.post('/api/admin/settings', payload),
+    serverStatus: () => axiosClient.get('/api/admin/system/server-status'),
+    sitemapList: () => axiosClient.get('/api/admin/system/sitemap'),
+    sitemapGenerate: () => axiosClient.post('/api/admin/system/sitemap/generate'),
+    sitemapDelete: (file_name) => axiosClient.post('/api/admin/system/sitemap/delete', { file_name }),
+    sitemapDownloadUrl: (file_name) =>
+        `${axiosClient.defaults.baseURL || ''}/api/admin/system/sitemap/download?file_name=${encodeURIComponent(file_name)}`,
+};
+
+export default axiosClient;

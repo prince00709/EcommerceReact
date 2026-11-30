@@ -44,6 +44,10 @@ class RouteServiceProvider extends ServiceProvider
 
     $this->mapApiSellerRoutes();
 
+    $this->mapApiSpaRoutes();
+
+    $this->mapApiAdminRoutes();
+
     $this->mapAdminRoutes();
 
     $this->mapSellerRoutes();
@@ -364,6 +368,28 @@ class RouteServiceProvider extends ServiceProvider
        ->middleware('api')
        ->namespace($this->namespace)
        ->group(base_path('routes/api.php'));
+  }
+
+  /**
+   * SPA session auth + bootstrap JSON (cookie Sanctum).
+   */
+  protected function mapApiSpaRoutes()
+  {
+    Route::prefix('api')
+       ->middleware('api')
+       ->namespace($this->namespace)
+       ->group(base_path('routes/api_spa.php'));
+  }
+
+  /**
+   * Admin JSON API for the React admin panel.
+   */
+  protected function mapApiAdminRoutes()
+  {
+    Route::prefix('api')
+       ->middleware('api')
+       ->namespace($this->namespace)
+       ->group(base_path('routes/api_admin.php'));
   }
 
 
