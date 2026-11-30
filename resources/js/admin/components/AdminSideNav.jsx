@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
 import { MenuIcon } from '../icons';
 import { adminMenu } from '../menu';
 
@@ -14,13 +15,14 @@ function itemContainsActive(item, pathname) {
     return (item.children || []).some((child) => itemContainsActive(child, pathname));
 }
 
-function filterItems(items, query) {
+function filterItems(items, query, t) {
     if (!query) return items;
     const q = query.toLowerCase();
     return items
         .map((item) => {
-            const self = item.label.toLowerCase().includes(q);
-            const children = item.children ? filterItems(item.children, query) : [];
+            const label = `${item.label} ${t ? t(item.label) : ''}`.toLowerCase();
+            const self = label.includes(q);
+            const children = item.children ? filterItems(item.children, query, t) : [];
             if (self || children.length) {
                 return { ...item, children: children.length ? children : item.children };
             }
@@ -29,13 +31,14 @@ function filterItems(items, query) {
         .filter(Boolean);
 }
 
-function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate }) {
+function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate, t }) {
     return (
         <ul className="aiz-side-nav-list">
             {items.map((item) => {
                 const key = `${depth}:${item.label}`;
                 const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                 const open = forceOpen || openKeys.has(key);
+                const label = t ? t(item.label) : item.label;
 
                 return (
                     <li className={`aiz-side-nav-item${open ? ' mm-active' : ''}`} key={key}>
@@ -56,7 +59,7 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                             <MenuIcon name={item.icon} />
                                         </div>
                                     )}
-                                    <span className="aiz-side-nav-text">{item.label}</span>
+                                    <span className="aiz-side-nav-text">{label}</span>
                                     <span className="aiz-side-nav-arrow" />
                                 </a>
                                 {(open || forceOpen) && (
@@ -65,6 +68,7 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                             const childKey = `${depth + 1}:${child.label}`;
                                             const childHasChildren = Array.isArray(child.children) && child.children.length > 0;
                                             const childOpen = forceOpen || openKeys.has(childKey);
+                                            const childLabel = t ? t(child.label) : child.label;
 
                                             if (childHasChildren) {
                                                 return (
@@ -79,7 +83,7 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                                                 toggleKey(childKey);
                                                             }}
                                                         >
-                                                            <span className="aiz-side-nav-text">{child.label}</span>
+                                                            <span className="aiz-side-nav-text">{childLabel}</span>
                                                             <span className="aiz-side-nav-arrow" />
                                                         </a>
                                                         {(childOpen || forceOpen) && (
@@ -91,7 +95,7 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                                                             className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
                                                                             onClick={() => onNavigate?.()}
                                                                         >
-                                                                            <span className="aiz-side-nav-text">{grand.label}</span>
+                                                                            <span className="aiz-side-nav-text">{t ? t(grand.label) : grand.label}</span>
                                                                         </NavLink>
                                                                     </li>
                                                                 ))}
@@ -113,7 +117,7 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                                         className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
                                                         onClick={() => onNavigate?.()}
                                                     >
-                                                        <span className="aiz-side-nav-text">{child.label}</span>
+                                                        <span className="aiz-side-nav-text">{childLabel}</span>
                                                     </NavLink>
                                                 </li>
                                             );
@@ -133,7 +137,7 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                         <MenuIcon name={item.icon} />
                                     </div>
                                 )}
-                                <span className="aiz-side-nav-text">{item.label}</span>
+                                <span className="aiz-side-nav-text">{label}</span>
                             </NavLink>
                         )}
                     </li>
@@ -145,10 +149,11 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
 
 export default function AdminSideNav({ logo, appName, onNavigate }) {
     const location = useLocation();
+    const { t } = useApp();
     const [query, setQuery] = useState('');
     const [openKeys, setOpenKeys] = useState(() => new Set());
 
-    const visibleMenu = useMemo(() => filterItems(adminMenu, query.trim()), [query]);
+    const visibleMenu = useMemo(() => filterItems(adminMenu, query.trim(), t), [query, t]);
 
     useEffect(() => {
         const keys = new Set();
@@ -207,7 +212,14 @@ export default function AdminSideNav({ logo, appName, onNavigate }) {
                             </svg>
                         </span>
                     </div>
-                    <MenuList items={visibleMenu} openKeys={openKeys} toggleKey={toggleKey} forceOpen={!!query.trim()} onNavigate={onNavigate} />
+                    <MenuList
+                        items={visibleMenu}
+                        openKeys={openKeys}
+                        toggleKey={toggleKey}
+                        forceOpen={!!query.trim()}
+                        onNavigate={onNavigate}
+                        t={t}
+                    />
                 </div>
             </div>
         </div>

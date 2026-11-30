@@ -197,7 +197,6 @@ export const adminMenu = [
             { label: 'Languages', path: '/admin/setup/languages' },
             { label: 'Currency', path: '/admin/setup/currency' },
             { label: 'Vat & TAX', path: '/admin/setup/tax' },
-            { label: 'Pickup point', path: '/admin/setup/pickup-points' },
             { label: 'SMTP Settings', path: '/admin/setup/smtp' },
             { label: 'Order Configuration', path: '/admin/setup/order' },
             { label: 'File System & Cache Configuration', path: '/admin/setup/filesystem' },

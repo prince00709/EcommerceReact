@@ -17,6 +17,7 @@ export const spa = {
     compare: () => axiosClient.get('/api/spa/compare'),
     compareAdd: (id) => axiosClient.post('/api/spa/compare/add', { id }),
     setLocale: (code) => axiosClient.post('/api/spa/locale', { code }),
+    translations: (locale) => axiosClient.get('/api/spa/translations', { params: locale ? { locale } : undefined }),
     setCurrency: (id) => axiosClient.post('/api/spa/currency', { id }),
 };
 

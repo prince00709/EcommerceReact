@@ -211,20 +211,25 @@ export function AllStaffsPage() {
                 </div>
             </div>
 
-            <div className="sys-panel">
-                <div className="sys-panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <h3 className="mb-0">Staff directory</h3>
-                    <div className="staff-search">
-                        <input
-                            type="search"
-                            className="form-control form-control-sm"
-                            placeholder="Search name, email, phone…"
-                            value={search}
-                            onChange={(e) => {
-                                setPage(1);
-                                setSearch(e.target.value);
-                            }}
-                        />
+            <div className="sys-panel staff-panel">
+                <div className="sys-panel-head">
+                    <div className="staff-toolbar">
+                        <div>
+                            <h3 className="mb-0">Staff directory</h3>
+                            <div className="text-muted fs-12 mt-1">Search, edit, or remove team accounts</div>
+                        </div>
+                        <div className="staff-search">
+                            <input
+                                type="search"
+                                className="form-control form-control-sm"
+                                placeholder="Search name, email, phone…"
+                                value={search}
+                                onChange={(e) => {
+                                    setPage(1);
+                                    setSearch(e.target.value);
+                                }}
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -242,14 +247,20 @@ export function AllStaffsPage() {
                         <tbody>
                             {rows.length === 0 && (
                                 <tr>
-                                    <td colSpan={5} className="text-center py-5 text-muted">
-                                        No staff found. Add your first team member.
+                                    <td colSpan={5}>
+                                        <div className="staff-empty">
+                                            <div className="staff-empty-title">No staff found</div>
+                                            <div className="staff-empty-text">Invite your first team member to manage the store.</div>
+                                            <button type="button" className="btn btn-primary btn-sm" onClick={openCreate}>
+                                                Add staff
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             )}
                             {rows.map((row, idx) => (
                                 <tr key={row.id}>
-                                    <td>{(meta?.from || 1) + idx}</td>
+                                    <td className="text-muted fs-13">{(meta?.from || 1) + idx}</td>
                                     <td>
                                         <div className="staff-person">
                                             <div className="staff-avatar">{(row.user?.name || '?').charAt(0).toUpperCase()}</div>
@@ -260,7 +271,7 @@ export function AllStaffsPage() {
                                         </div>
                                     </td>
                                     <td>
-                                        <div>{row.user?.email || '—'}</div>
+                                        <div className="fw-600 fs-13">{row.user?.email || '—'}</div>
                                         <div className="text-muted fs-12">{row.user?.phone || 'No phone'}</div>
                                     </td>
                                     <td>
@@ -301,12 +312,13 @@ export function AllStaffsPage() {
             </div>
 
             <StaffDrawer open={drawerOpen} title={editing ? 'Edit staff' : 'Add staff'} onClose={closeDrawer}>
-                <form onSubmit={onSubmit}>
+                <form onSubmit={onSubmit} className="staff-form-grid">
                     <Field label="Full name" required>
                         <input
                             className="form-control"
                             value={form.name}
                             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                            placeholder="e.g. Ayesha Rahman"
                             required
                         />
                     </Field>
@@ -316,6 +328,7 @@ export function AllStaffsPage() {
                             className="form-control"
                             value={form.email}
                             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                            placeholder="name@company.com"
                             required
                         />
                     </Field>
@@ -324,6 +337,7 @@ export function AllStaffsPage() {
                             className="form-control"
                             value={form.mobile}
                             onChange={(e) => setForm((f) => ({ ...f, mobile: e.target.value }))}
+                            placeholder="01XXXXXXXXX"
                         />
                     </Field>
                     <Field label="Role" required>
@@ -342,7 +356,7 @@ export function AllStaffsPage() {
                         </select>
                     </Field>
                     <Field
-                        label={editing ? 'Password' : 'Password'}
+                        label="Password"
                         required={!editing}
                         hint={editing ? 'Leave blank to keep the current password.' : 'Minimum 6 characters.'}
                     >
@@ -354,13 +368,14 @@ export function AllStaffsPage() {
                             autoComplete="new-password"
                             required={!editing}
                             minLength={editing && !form.password ? undefined : 6}
+                            placeholder={editing ? '••••••••' : 'Create a password'}
                         />
                     </Field>
                     <div className="staff-drawer-actions">
                         <button type="button" className="btn btn-light" onClick={closeDrawer} disabled={saving}>
                             Cancel
                         </button>
-                        <button type="submit" className="btn btn-primary" disabled={saving}>
+                        <button type="submit" className="btn btn-primary px-4" disabled={saving}>
                             {saving ? 'Saving…' : editing ? 'Update staff' : 'Create staff'}
                         </button>
                     </div>
@@ -550,50 +565,45 @@ export function StaffRolesPage() {
                 </div>
             </div>
 
-            <div className="sys-panel">
+            <div className="sys-panel staff-panel">
                 <div className="sys-panel-head">
-                    <h3 className="mb-0">Roles</h3>
+                    <div>
+                        <h3 className="mb-0">Roles</h3>
+                        <div className="text-muted fs-12 mt-1">Each role controls which admin modules staff can open</div>
+                    </div>
                 </div>
-                <div className="table-responsive">
-                    <table className="table aiz-table mb-0 staff-table">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Role</th>
-                                <th>Permissions</th>
-                                <th className="text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {roles.length === 0 && (
-                                <tr>
-                                    <td colSpan={4} className="text-center py-5 text-muted">
-                                        No roles yet. Create a role to assign staff permissions.
-                                    </td>
-                                </tr>
-                            )}
-                            {roles.map((role, idx) => (
-                                <tr key={role.id}>
-                                    <td>{idx + 1}</td>
-                                    <td>
-                                        <div className="fw-700">{role.name}</div>
-                                        <div className="text-muted fs-12">Role ID #{role.id}</div>
-                                    </td>
-                                    <td>
-                                        <span className="staff-role-pill">{role.permissions_count || 0} granted</span>
-                                    </td>
-                                    <td className="text-right text-nowrap">
-                                        <button type="button" className="btn btn-soft-primary btn-sm mr-1" onClick={() => openEdit(role)}>
-                                            Edit permissions
-                                        </button>
-                                        <button type="button" className="btn btn-soft-danger btn-sm" onClick={() => onDelete(role)}>
-                                            Delete
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                <div className="p-3 p-md-4">
+                    {roles.length === 0 && (
+                        <div className="staff-empty">
+                            <div className="staff-empty-title">No roles yet</div>
+                            <div className="staff-empty-text">Create a role, then assign staff to it.</div>
+                            <button type="button" className="btn btn-primary btn-sm" onClick={openCreate}>
+                                Add new role
+                            </button>
+                        </div>
+                    )}
+                    {roles.map((role) => (
+                        <div className="staff-role-card" key={role.id}>
+                            <div className="staff-role-card-main">
+                                <div className="staff-role-icon">{(role.name || 'R').charAt(0).toUpperCase()}</div>
+                                <div>
+                                    <div className="fw-800">{role.name}</div>
+                                    <div className="text-muted fs-12 mt-1">
+                                        Role ID #{role.id} ·{' '}
+                                        <span className="staff-role-pill">{role.permissions_count || 0} permissions</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="staff-role-actions">
+                                <button type="button" className="btn btn-soft-primary btn-sm" onClick={() => openEdit(role)}>
+                                    Edit permissions
+                                </button>
+                                <button type="button" className="btn btn-soft-danger btn-sm" onClick={() => onDelete(role)}>
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </div>
 
@@ -603,13 +613,22 @@ export function StaffRolesPage() {
                 onClose={closeDrawer}
                 wide
             >
-                <form onSubmit={onSubmit} className="staff-role-form">
+                <form onSubmit={onSubmit} className="staff-role-form staff-form-grid">
                     <Field label="Role name" required>
-                        <input className="form-control" value={name} onChange={(e) => setName(e.target.value)} required />
+                        <input
+                            className="form-control"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="e.g. Sales Manager"
+                            required
+                        />
                     </Field>
 
                     <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                        <div className="fw-700">Permissions</div>
+                        <div>
+                            <div className="fw-800">Permissions</div>
+                            <div className="text-muted fs-12">Toggle modules this role can access</div>
+                        </div>
                         <div className="staff-search staff-search-sm">
                             <input
                                 type="search"
@@ -621,7 +640,7 @@ export function StaffRolesPage() {
                         </div>
                     </div>
                     <div className="staff-perm-meta mb-3">
-                        <span>{selected.size} selected</span>
+                        <span className="staff-role-pill">{selected.size} selected</span>
                         <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setSelected(new Set())}>
                             Clear all
                         </button>

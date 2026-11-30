@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Spa;
 
+use App\Http\Controllers\Api\Spa\Concerns\LoadsTranslations;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessSetting;
 use App\Models\Currency;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class BootstrapController extends Controller
 {
+    use LoadsTranslations;
+
     public function __invoke(Request $request)
     {
         $settings = BusinessSetting::query()
@@ -40,7 +43,15 @@ class BootstrapController extends Controller
         $languages = Language::where('status', 1)->orderBy('name')->get(['id', 'name', 'code', 'rtl', 'status', 'app_lang_code']);
         $currencies = Currency::where('status', 1)->orderBy('name')->get(['id', 'name', 'code', 'symbol', 'exchange_rate']);
         $locale = $request->session()->get('locale', env('DEFAULT_LANGUAGE', app()->getLocale()));
+        if (is_array($locale)) {
+            $locale = $locale['code'] ?? reset($locale) ?: env('DEFAULT_LANGUAGE', 'en');
+            $request->session()->put('locale', $locale);
+        }
+        if (!is_string($locale) || $locale === '') {
+            $locale = env('DEFAULT_LANGUAGE', 'en');
+        }
         $currentLang = $languages->firstWhere('code', $locale) ?: $languages->first();
+        $translationPayload = $this->translationsPayload($locale);
 
         return response()->json([
             'result' => true,
@@ -57,6 +68,8 @@ class BootstrapController extends Controller
                 'locale' => $locale,
                 'default_language' => env('DEFAULT_LANGUAGE'),
                 'rtl' => $currentLang ? (int) $currentLang->rtl === 1 : false,
+                'translations' => $translationPayload['translations'],
+                'translations_fallback' => $translationPayload['translations_fallback'],
                 'spa' => [
                     'enabled' => (bool) config('spa.enabled'),
                     'modules' => config('spa.modules'),

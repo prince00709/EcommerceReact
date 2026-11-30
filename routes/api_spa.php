@@ -35,5 +35,6 @@ Route::prefix('spa')->middleware('app_language')->group(function () {
     Route::post('compare/add', [StorefrontController::class, 'compareAdd']);
     Route::delete('compare/{id}', [StorefrontController::class, 'compareRemove']);
     Route::post('locale', [StorefrontController::class, 'setLocale']);
+    Route::get('translations', [StorefrontController::class, 'translations']);
     Route::post('currency', [StorefrontController::class, 'setCurrency']);
 });

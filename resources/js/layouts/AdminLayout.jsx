@@ -12,7 +12,7 @@ function isDesktop() {
 
 export default function AdminLayout() {
     const { user, logout } = useAuth();
-    const { settings, languages, locale, setLocale } = useApp();
+    const { settings, languages, locale, setLocale, t } = useApp();
     const navigate = useNavigate();
     const location = useLocation();
     const [desktopClosed, setDesktopClosed] = useState(false);
@@ -20,6 +20,7 @@ export default function AdminLayout() {
     const [addOpen, setAddOpen] = useState(false);
     const [langOpen, setLangOpen] = useState(false);
     const [langBusy, setLangBusy] = useState(false);
+    const addRef = useRef(null);
     const langRef = useRef(null);
 
     const currentLanguage = useMemo(
@@ -56,10 +57,21 @@ export default function AdminLayout() {
 
     useEffect(() => {
         const onDoc = (e) => {
+            if (addRef.current && !addRef.current.contains(e.target)) setAddOpen(false);
             if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
         };
+        const onKey = (e) => {
+            if (e.key === 'Escape') {
+                setAddOpen(false);
+                setLangOpen(false);
+            }
+        };
         document.addEventListener('mousedown', onDoc);
-        return () => document.removeEventListener('mousedown', onDoc);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', onDoc);
+            document.removeEventListener('keydown', onKey);
+        };
     }, []);
 
     const changeLanguage = async (code) => {
@@ -92,149 +104,147 @@ export default function AdminLayout() {
             <AdminSideNav logo={settings?.admin_logo || settings?.logo} appName={settings?.app_name || 'Vibes'} onNavigate={closeMobile} />
 
             <div className="aiz-content-wrapper">
-                <div className="aiz-topbar px-15px px-lg-25px d-flex align-items-stretch justify-content-between">
-                    <div className="d-flex">
-                        <div className="aiz-topbar-nav-toggler d-flex align-items-center justify-content-start ml-0 mr-2">
+                <div className="aiz-topbar px-15px px-lg-25px d-flex align-items-center justify-content-between">
+                    <div className="admin-topbar-left d-flex align-items-center">
+                        <button
+                            type="button"
+                            className="btn btn-topbar has-transition btn-icon p-0 d-flex align-items-center mr-2"
+                            onClick={toggleSidebar}
+                            aria-label="Toggle sidebar"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+                                <g transform="translate(0 16) rotate(-90)">
+                                    <rect width="2" height="7" rx="1" fill="#9da3ae" />
+                                    <rect width="2" height="11" rx="1" transform="translate(14)" fill="#9da3ae" />
+                                    <rect width="2" height="16" rx="1" transform="translate(7)" fill="#9da3ae" />
+                                </g>
+                            </svg>
+                        </button>
+
+                        <Link
+                            to="/"
+                            target="_blank"
+                            className="btn btn-topbar has-transition btn-icon btn-circle btn-light p-0 hov-bg-primary hov-svg-white d-flex align-items-center justify-content-center mr-3"
+                            title="Browse Website"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+                                <path d="M56,48a8,8,0,1,0,8,8A8,8,0,0,0,56,48Z" transform="translate(-48 -48)" fill="#717580" />
+                            </svg>
+                        </Link>
+
+                        <nav className="admin-topbar-nav d-none d-xl-flex align-items-center">
+                            <NavLink to="/admin" end className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600${isActive ? ' active' : ''}`}>
+                                {t('Dashboard')}
+                            </NavLink>
+                            <NavLink to="/admin/orders" className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600${isActive ? ' active' : ''}`}>
+                                {t('Orders')}
+                            </NavLink>
+                            <NavLink to="/admin/reports/earning" className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600${isActive ? ' active' : ''}`}>
+                                {t('Earnings')}
+                            </NavLink>
+                            <NavLink to="/admin/website/homepage" className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600${isActive ? ' active' : ''}`}>
+                                {t('Homepage Settings')}
+                            </NavLink>
+                        </nav>
+
+                        <div className="admin-add-wrap d-none d-sm-block position-relative ml-3" ref={addRef}>
                             <button
                                 type="button"
-                                className="btn btn-topbar has-transition btn-icon p-0 d-flex align-items-center"
-                                onClick={toggleSidebar}
-                                aria-label="Toggle sidebar"
+                                className={`admin-add-btn${addOpen ? ' is-open' : ''}`}
+                                onClick={() => {
+                                    setLangOpen(false);
+                                    setAddOpen((v) => !v);
+                                }}
+                                aria-haspopup="menu"
+                                aria-expanded={addOpen}
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-                                    <g transform="translate(0 16) rotate(-90)">
-                                        <rect width="2" height="7" rx="1" fill="#9da3ae" />
-                                        <rect width="2" height="11" rx="1" transform="translate(14)" fill="#9da3ae" />
-                                        <rect width="2" height="16" rx="1" transform="translate(7)" fill="#9da3ae" />
-                                    </g>
-                                </svg>
+                                <span>{t('Add New')}</span>
+                                <span className="admin-add-plus">+</span>
                             </button>
+                            {addOpen && (
+                                <div className="admin-add-menu" role="menu">
+                                    <Link to="/admin/products/create" className="admin-add-item" role="menuitem" onClick={() => setAddOpen(false)}>
+                                        {t('New Product')}
+                                    </Link>
+                                    <Link to="/admin/categories" className="admin-add-item" role="menuitem" onClick={() => setAddOpen(false)}>
+                                        {t('New Category')}
+                                    </Link>
+                                    <Link to="/admin/brands" className="admin-add-item" role="menuitem" onClick={() => setAddOpen(false)}>
+                                        {t('New Brand')}
+                                    </Link>
+                                </div>
+                            )}
                         </div>
                     </div>
 
-                    <div className="d-flex justify-content-between align-items-stretch flex-grow-1">
-                        <div className="d-flex justify-content-around align-items-center align-items-stretch">
-                            <div className="aiz-topbar-item mr-3">
-                                <div className="d-flex align-items-center">
-                                    <Link
-                                        to="/"
-                                        target="_blank"
-                                        className="btn btn-topbar has-transition btn-icon btn-circle btn-light p-0 hov-bg-primary hov-svg-white d-flex align-items-center justify-content-center"
-                                        title="Browse Website"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-                                            <path d="M56,48a8,8,0,1,0,8,8A8,8,0,0,0,56,48Z" transform="translate(-48 -48)" fill="#717580" />
-                                        </svg>
-                                    </Link>
-                                </div>
-                            </div>
-
-                            <div className="aiz-topbar-item mr-2 d-none d-xl-block">
-                                <div className="d-flex align-items-center h-100">
-                                    <NavLink to="/admin" end className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600 d-flex align-items-center justify-content-center${isActive ? ' active' : ''}`}>
-                                        Dashboard
-                                    </NavLink>
-                                    <NavLink to="/admin/orders" className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600 d-flex align-items-center justify-content-center${isActive ? ' active' : ''}`}>
-                                        Orders
-                                    </NavLink>
-                                    <NavLink to="/admin/reports/earning" className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600 d-flex align-items-center justify-content-center${isActive ? ' active' : ''}`}>
-                                        Earnings
-                                    </NavLink>
-                                    <NavLink to="/admin/website/homepage" className={({ isActive }) => `aiz-topbar-menu fs-13 fw-600 d-flex align-items-center justify-content-center${isActive ? ' active' : ''}`}>
-                                        Homepage Settings
-                                    </NavLink>
-                                </div>
-                            </div>
-
-                            <div className="d-flex justify-content-around align-items-center align-items-stretch">
-                                <div className="aiz-topbar-item d-none d-sm-block position-relative">
-                                    <button type="button" className="btn btn-soft-blue btn-sm d-flex align-items-center rounded-2" onClick={() => setAddOpen((v) => !v)}>
-                                        <span className="fw-500 mx-2 mr-0 d-none d-md-block">Add New</span>
-                                        <span className="fs-18">+</span>
-                                    </button>
-                                    {addOpen && (
-                                        <div className="dropdown-menu dropdown-menu-left show dropdown-menu-md" style={{ display: 'block', position: 'absolute', top: '100%', left: 0, zIndex: 20 }}>
-                                            <Link to="/admin/products/create" className="dropdown-item" onClick={() => setAddOpen(false)}>
-                                                New Product
-                                            </Link>
-                                            <Link to="/admin/categories" className="dropdown-item" onClick={() => setAddOpen(false)}>
-                                                New Category
-                                            </Link>
-                                            <Link to="/admin/brands" className="dropdown-item" onClick={() => setAddOpen(false)}>
-                                                New Brand
-                                            </Link>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="admin-topbar-end d-flex align-items-center">
-                            <div className="aiz-topbar-item d-flex align-items-center" ref={langRef}>
-                                <div className="position-relative">
-                                    <button
-                                        type="button"
-                                        className="admin-lang-switcher"
-                                        onClick={() => setLangOpen((v) => !v)}
-                                        disabled={langBusy || !(languages || []).length}
-                                        title="Switch language"
-                                        aria-haspopup="listbox"
-                                        aria-expanded={langOpen}
-                                    >
-                                        <span className="admin-lang-switcher-flag">
-                                            <LangFlag code={currentLanguage?.code || locale} size={16} />
-                                        </span>
-                                        <span className="admin-lang-switcher-meta">
-                                            <span className="admin-lang-switcher-label">Language</span>
+                    <div className="admin-topbar-end d-flex align-items-center">
+                        <div className="position-relative" ref={langRef}>
+                            <button
+                                type="button"
+                                className={`admin-lang-switcher${langOpen ? ' is-open' : ''}`}
+                                onClick={() => {
+                                    setAddOpen(false);
+                                    setLangOpen((v) => !v);
+                                }}
+                                disabled={langBusy || !(languages || []).length}
+                                title="Switch language"
+                                aria-haspopup="listbox"
+                                aria-expanded={langOpen}
+                            >
+                                <span className="admin-lang-switcher-flag">
+                                    <LangFlag code={currentLanguage?.code || locale} size={20} />
+                                </span>
+                                        <span className="admin-lang-switcher-meta d-none d-md-flex">
+                                            <span className="admin-lang-switcher-label">{t('Language')}</span>
                                             <span className="admin-lang-switcher-name">
                                                 {currentLanguage?.name || locale || 'English'}
                                             </span>
                                         </span>
-                                        <span className="admin-lang-switcher-caret" aria-hidden="true">
-                                            ▾
-                                        </span>
-                                    </button>
-                                    {langOpen && (
-                                        <div className="dropdown-menu dropdown-menu-right show admin-lang-menu" role="listbox">
-                                            <div className="admin-lang-menu-title">Select language</div>
-                                            {(languages || []).map((lang) => (
-                                                <button
-                                                    type="button"
-                                                    key={lang.code}
-                                                    role="option"
-                                                    aria-selected={lang.code === locale}
-                                                    className={`dropdown-item admin-lang-item${lang.code === locale ? ' active' : ''}`}
-                                                    onClick={() => changeLanguage(lang.code)}
-                                                >
-                                                    <LangFlag code={lang.code} size={18} />
-                                                    <span className="admin-lang-item-name">{lang.name}</span>
-                                                    <span className="admin-lang-item-code">{lang.code}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
+                                <span className="admin-lang-switcher-code d-md-none">
+                                    {(currentLanguage?.code || locale || 'en').toUpperCase()}
+                                </span>
+                                <span className="admin-lang-switcher-caret" aria-hidden="true">
+                                    ▾
+                                </span>
+                            </button>
+                            {langOpen && (
+                                <div className="admin-lang-menu" role="listbox">
+                                    <div className="admin-lang-menu-title">{t('Select language')}</div>
+                                    {(languages || []).map((lang) => (
+                                        <button
+                                            type="button"
+                                            key={lang.code}
+                                            role="option"
+                                            aria-selected={lang.code === locale}
+                                            className={`admin-lang-item${lang.code === locale ? ' is-active' : ''}`}
+                                            onClick={() => changeLanguage(lang.code)}
+                                        >
+                                            <LangFlag code={lang.code} size={20} />
+                                            <span className="admin-lang-item-name">{lang.name}</span>
+                                            <span className="admin-lang-item-code">{lang.code}</span>
+                                        </button>
+                                    ))}
                                 </div>
-                            </div>
+                            )}
+                        </div>
 
-                            <div className="admin-topbar-divider" aria-hidden="true" />
+                        <div className="admin-topbar-divider" aria-hidden="true" />
 
-                            <div className="aiz-topbar-item d-flex align-items-center">
-                                <div className="admin-user-chip d-flex align-items-center">
-                                    <div className="admin-user-chip-text d-none d-md-block">
-                                        <span className="admin-user-chip-name">{user?.name || 'Admin'}</span>
-                                    </div>
-                                    <div className="avatar avatar-sm overflow-hidden rounded-circle bg-soft-primary d-flex align-items-center justify-content-center admin-user-avatar">
-                                        {(user?.name || 'A').charAt(0)}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-soft-secondary admin-logout-btn"
-                                        onClick={() => logout().then(() => navigate('/admin/login'))}
-                                    >
-                                        Logout
-                                    </button>
-                                </div>
+                        <div className="admin-user-chip">
+                            <div className="admin-user-avatar" aria-hidden="true">
+                                {(user?.name || 'A').charAt(0)}
                             </div>
+                            <div className="admin-user-chip-text d-none d-md-block">
+                                <span className="admin-user-chip-name">{user?.name || 'Admin'}</span>
+                                <span className="admin-user-chip-role">{t('Administrator')}</span>
+                            </div>
+                            <button
+                                type="button"
+                                className="admin-logout-btn"
+                                onClick={() => logout().then(() => navigate('/admin/login'))}
+                            >
+                                {t('Logout')}
+                            </button>
                         </div>
                     </div>
                 </div>

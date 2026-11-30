@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Spa;
 
+use App\Http\Controllers\Api\Spa\Concerns\LoadsTranslations;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Cache;
 
 class StorefrontController extends Controller
 {
+    use LoadsTranslations;
+
     public function header()
     {
         $selected = json_decode(get_setting('header_selected_categories', '[]'), true) ?? [];
@@ -251,6 +254,15 @@ class StorefrontController extends Controller
     public function setLocale(Request $request)
     {
         $code = $request->input('code');
+        // Guard against accidental nested payloads like { code: { code: "en" } }.
+        if (is_array($code)) {
+            $code = $code['code'] ?? reset($code);
+        }
+        $code = is_string($code) ? trim($code) : '';
+        if ($code === '') {
+            return response()->json(['result' => false, 'message' => 'Language code is required'], 422);
+        }
+
         $language = Language::where('code', $code)->where('status', 1)->first();
         if (!$language) {
             return response()->json(['result' => false, 'message' => 'Language not found'], 404);
@@ -258,6 +270,8 @@ class StorefrontController extends Controller
         $request->session()->put('locale', $code);
         $request->session()->put('langcode', $language->app_lang_code ?: $language->code);
         app()->setLocale($code);
+
+        $translationPayload = $this->translationsPayload($code);
 
         return response()->json([
             'result' => true,
@@ -270,6 +284,34 @@ class StorefrontController extends Controller
                 'rtl' => (int) $language->rtl,
                 'app_lang_code' => $language->app_lang_code,
             ],
+            'translations' => $translationPayload['translations'],
+            'translations_fallback' => $translationPayload['translations_fallback'],
+        ]);
+    }
+
+    public function translations(Request $request)
+    {
+        $locale = $request->query('locale', $request->session()->get('locale', env('DEFAULT_LANGUAGE', 'en')));
+        if (is_array($locale)) {
+            $locale = $locale['code'] ?? reset($locale) ?: 'en';
+        }
+        if (!is_string($locale) || $locale === '') {
+            $locale = 'en';
+        }
+
+        // Always read fresh maps for SPA refresh after Manage Translations save.
+        Cache::forget("translations-{$locale}");
+        if ($locale !== 'en') {
+            Cache::forget('translations-en');
+        }
+
+        $payload = $this->translationsPayload($locale);
+
+        return response()->json([
+            'result' => true,
+            'locale' => $locale,
+            'translations' => $payload['translations'],
+            'translations_fallback' => $payload['translations_fallback'],
         ]);
     }
 

@@ -112,9 +112,9 @@ export function ServerStatusPage() {
 
             <div className="row gutters-16">
                 <div className="col-xl-7 mb-3">
-                    <Panel title="Server information">
+                    <Panel title="Server information" className="staff-panel">
                         <div className="table-responsive">
-                            <table className="table aiz-table mb-0">
+                            <table className="table aiz-table mb-0 staff-table">
                                 <thead>
                                     <tr>
                                         <th>Name</th>
@@ -126,9 +126,9 @@ export function ServerStatusPage() {
                                 <tbody>
                                     {(data.server || []).map((row) => (
                                         <tr key={row.name}>
-                                            <td className="fw-600">{row.name}</td>
+                                            <td className="fw-700">{row.name}</td>
                                             <td>{row.current}</td>
-                                            <td>{row.required}</td>
+                                            <td className="text-muted">{row.required}</td>
                                             <td>
                                                 <StatusIcon ok={row.ok} />
                                             </td>
@@ -139,9 +139,9 @@ export function ServerStatusPage() {
                         </div>
                     </Panel>
 
-                    <Panel title="php.ini config" className="mt-3">
+                    <Panel title="php.ini config" className="mt-3 staff-panel">
                         <div className="table-responsive">
-                            <table className="table aiz-table mb-0">
+                            <table className="table aiz-table mb-0 staff-table">
                                 <thead>
                                     <tr>
                                         <th>Config</th>
@@ -153,9 +153,9 @@ export function ServerStatusPage() {
                                 <tbody>
                                     {(data.ini || []).map((row) => (
                                         <tr key={row.name}>
-                                            <td className="fw-600">{row.name}</td>
+                                            <td className="fw-700">{row.name}</td>
                                             <td>{row.current}</td>
-                                            <td>{row.required}</td>
+                                            <td className="text-muted">{row.required}</td>
                                             <td>
                                                 <StatusIcon ok={row.ok} />
                                             </td>
@@ -168,7 +168,7 @@ export function ServerStatusPage() {
                 </div>
 
                 <div className="col-xl-5 mb-3">
-                    <Panel title="Environment" className="mb-3">
+                    <Panel title="Environment" className="mb-3 staff-panel">
                         <div className="sys-meta-grid">
                             <div>
                                 <span>App env</span>
@@ -193,7 +193,7 @@ export function ServerStatusPage() {
                         </div>
                     </Panel>
 
-                    <Panel title="Extensions" className="mb-3">
+                    <Panel title="Extensions" className="mb-3 staff-panel">
                         <div className="sys-ext-list">
                             {(data.extensions || []).map((row) => (
                                 <div key={row.name} className={`sys-ext ${row.ok ? 'ok' : 'bad'}`}>
@@ -204,9 +204,9 @@ export function ServerStatusPage() {
                         </div>
                     </Panel>
 
-                    <Panel title="Filesystem permissions">
+                    <Panel title="Filesystem permissions" className="staff-panel">
                         <div className="table-responsive">
-                            <table className="table aiz-table mb-0">
+                            <table className="table aiz-table mb-0 staff-table">
                                 <thead>
                                     <tr>
                                         <th>Path</th>
@@ -216,7 +216,7 @@ export function ServerStatusPage() {
                                 <tbody>
                                     {(data.permissions || []).map((row) => (
                                         <tr key={row.path}>
-                                            <td className="fw-600">{row.path}</td>
+                                            <td className="fw-700">{row.path}</td>
                                             <td>
                                                 <StatusIcon ok={row.ok} />
                                             </td>
@@ -352,49 +352,67 @@ export function SitemapGeneratorPage() {
                 }
             />
 
-            {version && (
-                <div className="sys-version-chip mb-3">
-                    Current version: <strong>{version}</strong>
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <div className="staff-stat">
+                        <div className="staff-stat-label">Sitemap files</div>
+                        <div className="staff-stat-value">{files.length}</div>
+                    </div>
                 </div>
-            )}
+                <div className="col-md-8 mb-3">
+                    <div className="staff-stat">
+                        <div className="staff-stat-label">Current version</div>
+                        <div className="staff-stat-value" style={{ fontSize: '1.15rem' }}>
+                            {version || 'Not generated yet'}
+                        </div>
+                        <div className="text-muted fs-12 mt-1">
+                            After generate, submit the URL in Google Search Console.{' '}
+                            <Link to="/admin/system/server" className="fw-700">
+                                Check server health →
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <Panel
-                title="Sitemap generation history"
+                title="Sitemap history"
+                className="staff-panel"
                 action={
-                    <div className="d-flex align-items-center" style={{ gap: 8 }}>
+                    <div className="staff-toolbar">
                         <input
                             className="form-control form-control-sm"
-                            style={{ width: 220 }}
+                            style={{ width: 220, minHeight: 40, borderRadius: 10 }}
                             placeholder="Search files…"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                         />
-                        <button type="button" className="btn btn-sm btn-soft-secondary" onClick={() => load(true)} disabled={busy}>
+                        <button type="button" className="btn btn-sm btn-light" onClick={() => load(true)} disabled={busy}>
                             Refresh
                         </button>
                     </div>
                 }
             >
                 <div className="table-responsive">
-                    <table className="table aiz-table mb-0 text-center">
+                    <table className="table aiz-table mb-0 staff-table">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>File Name</th>
-                                <th>File Size</th>
-                                <th>Last Modified</th>
-                                <th>Mime Type</th>
-                                <th>Sitemap URL</th>
-                                <th colSpan={2}>Actions</th>
+                                <th>File</th>
+                                <th>Size</th>
+                                <th>Modified</th>
+                                <th>Type</th>
+                                <th>URL</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filtered.length === 0 && (
                                 <tr>
-                                    <td colSpan={8} className="py-5">
-                                        <div className="sys-empty-inline">
-                                            <div className="fw-700 mb-1">No sitemap files yet</div>
-                                            <div className="text-secondary fs-13 mb-3">Generate your first XML sitemap for search engines.</div>
+                                    <td colSpan={7}>
+                                        <div className="staff-empty">
+                                            <div className="staff-empty-title">No sitemap files yet</div>
+                                            <div className="staff-empty-text">Generate your first XML sitemap for search engines.</div>
                                             <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={generate}>
                                                 Generate now
                                             </button>
@@ -404,28 +422,26 @@ export function SitemapGeneratorPage() {
                             )}
                             {filtered.map((f, i) => (
                                 <tr key={f.file_name}>
-                                    <td>{i + 1}</td>
-                                    <td className="fw-600 text-left">{f.file_name}</td>
+                                    <td className="text-muted fs-13">{i + 1}</td>
+                                    <td className="fw-700">{f.file_name}</td>
                                     <td>
                                         <span className="sys-badge">{f.file_size}</span>
                                     </td>
-                                    <td>{f.last_modified}</td>
+                                    <td className="fs-13">{f.last_modified}</td>
                                     <td>
                                         <span className="sys-badge soft">{f.mime_type}</span>
                                     </td>
-                                    <td className="text-left">
-                                        <a href={f.url} target="_blank" rel="noreferrer" className="fs-12">
+                                    <td>
+                                        <a href={f.url} target="_blank" rel="noreferrer" className="fs-12 fw-700">
                                             Open URL
                                         </a>
                                     </td>
-                                    <td>
+                                    <td className="text-right text-nowrap">
+                                        <button type="button" className="btn btn-soft-primary btn-sm mr-1" disabled={busy} onClick={() => downloadFile(f.file_name)}>
+                                            Download
+                                        </button>
                                         <button type="button" className="btn btn-soft-danger btn-sm" disabled={busy} onClick={() => removeFile(f.file_name)}>
                                             Delete
-                                        </button>
-                                    </td>
-                                    <td>
-                                        <button type="button" className="btn btn-soft-primary btn-sm" disabled={busy} onClick={() => downloadFile(f.file_name)}>
-                                            Download
                                         </button>
                                     </td>
                                 </tr>
@@ -434,14 +450,6 @@ export function SitemapGeneratorPage() {
                     </table>
                 </div>
             </Panel>
-
-            <div className="sys-help mt-3">
-                Tip: after generating, submit the sitemap URL in Google Search Console / Bing Webmaster Tools.
-                {' '}
-                <Link to="/admin/system/server" className="fw-600">
-                    Check server health
-                </Link>
-            </div>
         </div>
     );
 }

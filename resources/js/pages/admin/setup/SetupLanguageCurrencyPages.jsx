@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { adminApi } from '../../../api/client';
+import CurrencyFlag from '../../../components/CurrencyFlag';
 import LangFlag from '../../../components/LangFlag';
 import PageHeader from '../../../components/PageHeader';
 import { PageLoader } from '../../../components/ui';
+import { useApp } from '../../../context/AppContext';
 import { useConfirm } from '../../../ui/ConfirmContext';
 import { notify } from '../../../ui/notify';
 import {
@@ -28,6 +30,19 @@ function LanguageOptionRow({ lang }) {
             <LangFlag code={lang.code} size={18} />
             <span className="lang-option-name">{lang.name}</span>
             <span className="lang-option-code">{lang.code}</span>
+        </span>
+    );
+}
+
+function CurrencyOptionRow({ currency }) {
+    return (
+        <span className="currency-option-row">
+            <CurrencyFlag code={currency.code} symbol={currency.symbol} size={20} />
+            <span className="currency-option-name">{currency.name}</span>
+            <span className="currency-option-code">
+                {currency.code}
+                {currency.symbol ? ` · ${currency.symbol}` : ''}
+            </span>
         </span>
     );
 }
@@ -463,6 +478,7 @@ export function LanguagesPage() {
 export function LanguageTranslationsPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { refreshTranslations, locale } = useApp();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
@@ -540,6 +556,10 @@ export function LanguageTranslationsPage() {
             dirtyRef.current = {};
             setDirtyCount(0);
             await load();
+            // Refresh SPA UI strings when the edited language is active (or English fallback).
+            if (!language?.code || language.code === locale || language.code === 'en') {
+                await refreshTranslations(locale);
+            }
         } catch (err) {
             notify.error(err);
         } finally {
@@ -556,6 +576,9 @@ export function LanguageTranslationsPage() {
             dirtyRef.current = {};
             setDirtyCount(0);
             await load();
+            if (language?.code === locale) {
+                await refreshTranslations(locale);
+            }
         } catch (err) {
             notify.error(err);
         } finally {
@@ -595,59 +618,89 @@ export function LanguageTranslationsPage() {
 
     const rowOffset = ((pagination?.current_page ?? page) - 1) * (pagination?.per_page ?? 50);
     const crumbs = setupCrumbs({ label: 'Languages', to: '/admin/setup/languages' }, 'Translations');
+    const isEnglish = language?.code === 'en';
 
     if (loading && !language) return <PageLoader label="Loading translations…" />;
 
     return (
-        <div className="staff-page setup-lang-page">
+        <div className="staff-page setup-lang-page trans-page">
             <PageHeader
-                kicker="Setup"
-                title="Set Translations"
-                description={language?.name ? `Editing ${language.name}` : 'Manage translation keys and values.'}
+                kicker="Setup · Languages"
+                title={language?.name ? `${language.name} translations` : 'Translations'}
+                description="Edit website text for this language. Save to apply on the admin & storefront."
                 crumbs={crumbs}
                 actions={
-                    <button type="button" className="btn btn-light" onClick={() => navigate('/admin/setup/languages')}>
-                        ← Back to languages
+                    <button type="button" className="btn btn-light rounded-2" onClick={() => navigate('/admin/setup/languages')}>
+                        ← Back
                     </button>
                 }
             />
 
-            <div className="d-flex flex-wrap gap-2 mb-3">
-                {language?.code !== 'en' && (
-                    <button
-                        type="button"
-                        className="btn btn-soft-primary btn-sm"
-                        disabled={googleLoading}
-                        onClick={onGoogleTranslate}
-                    >
-                        {googleLoading ? 'Translating…' : 'Translate By Google'}
-                    </button>
+            <div className="trans-tools mb-4">
+                {!isEnglish && (
+                    <div className="trans-tool-card">
+                        <div className="trans-tool-body">
+                            <h6>Translate by Google</h6>
+                            <p>Auto-fill empty keys from English using Google Translate.</p>
+                        </div>
+                        <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={googleLoading}
+                            onClick={onGoogleTranslate}
+                        >
+                            {googleLoading ? 'Translating…' : 'Run Google Translate'}
+                        </button>
+                    </div>
                 )}
-                <button
-                    type="button"
-                    className="btn btn-soft-info btn-sm"
-                    disabled={syncLoading}
-                    onClick={onSyncApp}
-                >
-                    {syncLoading ? 'Syncing…' : 'Sync Translation For App'}
-                </button>
-                <button type="button" className="btn btn-soft-success btn-sm" onClick={onExportArb}>
-                    Export arb File
-                </button>
+                <div className="trans-tool-card">
+                    <div className="trans-tool-body">
+                        <h6>Sync for Flutter app</h6>
+                        <p>
+                            Copies these website strings into the <strong>mobile app</strong> translation table
+                            (not used by this React admin UI).
+                        </p>
+                    </div>
+                    <button type="button" className="btn btn-dark btn-sm" disabled={syncLoading} onClick={onSyncApp}>
+                        {syncLoading ? 'Syncing…' : 'Sync for app'}
+                    </button>
+                </div>
+                <div className="trans-tool-card">
+                    <div className="trans-tool-body">
+                        <h6>Export ARB file</h6>
+                        <p>
+                            Downloads a Flutter <code>.arb</code> localization file from the <strong>app</strong>{' '}
+                            translations (run Sync first if you just edited values here).
+                        </p>
+                    </div>
+                    <button type="button" className="btn btn-outline-dark btn-sm" onClick={onExportArb}>
+                        Export .arb
+                    </button>
+                </div>
             </div>
 
-            <div className="alert alert-info text-center mb-4">
-                Please wait until the Google translation process is complete. It may take some time, so do not close
-                this tab during the process.
-            </div>
+            {!isEnglish && (
+                <div className="trans-note mb-4">
+                    Google Translate can take a while. Keep this tab open until it finishes.
+                </div>
+            )}
 
-            <Panel
-                title={language?.name || 'Translations'}
-                action={
+            <form onSubmit={onSave} className="trans-editor">
+                <div className="trans-editor-head">
+                    <div>
+                        <h5 className="mb-0">String list</h5>
+                        <p className="trans-editor-sub mb-0">
+                            {dirtyCount > 0 ? (
+                                <span className="trans-dirty">{dirtyCount} unsaved change{dirtyCount === 1 ? '' : 's'}</span>
+                            ) : (
+                                'Search a key, edit the value, then save.'
+                            )}
+                        </p>
+                    </div>
                     <SetupSearch
                         value={searchDraft}
                         onChange={(e) => setSearchDraft(e.target.value)}
-                        placeholder="Type key & Enter"
+                        placeholder="Search key or English text…"
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
@@ -655,54 +708,46 @@ export function LanguageTranslationsPage() {
                             }
                         }}
                     />
-                }
-            >
-                <form onSubmit={onSave}>
-                    <div className="table-responsive">
-                        <table className="table aiz-table mb-0 staff-table">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Key</th>
-                                    <th>Value</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.length === 0 && <EmptyTableRow colSpan={3} message="No translation keys found." />}
-                                {rows.map((row, idx) => (
-                                    <tr key={row.lang_key}>
-                                        <td className="text-muted fs-13">{rowOffset + idx + 1}</td>
-                                        <td>
-                                            <div className="fw-600">{row.english || row.lang_key}</div>
-                                            {row.english && row.lang_key !== row.english && (
-                                                <div className="text-muted fs-12">{row.lang_key}</div>
-                                            )}
-                                        </td>
-                                        <td>
-                                            <input
-                                                type="text"
-                                                className="form-control form-control-sm"
-                                                value={values[row.lang_key] ?? ''}
-                                                onChange={(e) => onValueChange(row.lang_key, e.target.value)}
-                                            />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    <ListPager meta={pagination} page={page} setPage={setPage} />
-                    <div className="d-flex justify-content-end mt-3">
-                        <button type="submit" className="btn btn-primary px-4" disabled={saving || dirtyCount === 0}>
-                            {saving ? 'Saving…' : 'Save Translations'}
-                        </button>
-                    </div>
-                </form>
-            </Panel>
+                </div>
 
-            <p className="mt-3 mb-0">
-                <Link to="/admin/setup/languages">← Back to language list</Link>
-            </p>
+                <div className="trans-list">
+                    {rows.length === 0 && (
+                        <div className="trans-empty">No translation keys found for this search.</div>
+                    )}
+                    {rows.map((row, idx) => {
+                        const dirty = !!dirtyRef.current[row.lang_key];
+                        return (
+                            <div className={`trans-row${dirty ? ' is-dirty' : ''}`} key={row.lang_key}>
+                                <div className="trans-row-index">{rowOffset + idx + 1}</div>
+                                <div className="trans-row-key">
+                                    <div className="trans-row-english">{row.english || row.lang_key}</div>
+                                    <code className="trans-row-code">{row.lang_key}</code>
+                                </div>
+                                <div className="trans-row-value">
+                                    <label className="trans-row-label" htmlFor={`tr-${row.lang_key}`}>
+                                        {isEnglish ? 'English value' : `${language?.name || 'Translated'} value`}
+                                    </label>
+                                    <input
+                                        id={`tr-${row.lang_key}`}
+                                        type="text"
+                                        className="trans-input"
+                                        value={values[row.lang_key] ?? ''}
+                                        onChange={(e) => onValueChange(row.lang_key, e.target.value)}
+                                        placeholder="Enter translation…"
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <div className="trans-editor-foot">
+                    <ListPager meta={pagination} page={page} setPage={setPage} />
+                    <button type="submit" className="btn btn-primary px-4 trans-save-btn" disabled={saving || dirtyCount === 0}>
+                        {saving ? 'Saving…' : dirtyCount > 0 ? `Save ${dirtyCount} change${dirtyCount === 1 ? '' : 's'}` : 'Save translations'}
+                    </button>
+                </div>
+            </form>
         </div>
     );
 }
@@ -852,15 +897,20 @@ export function CurrencyPage() {
     const defaultCurrencyOptions = (currencyOptions.length ? currencyOptions : rows).filter(
         (c) => isActive(c.status) || String(c.id) === String(settings.system_default_currency)
     );
+    const selectedDefault = useMemo(
+        () => defaultCurrencyOptions.find((c) => String(c.id) === String(settings.system_default_currency)) || null,
+        [defaultCurrencyOptions, settings.system_default_currency]
+    );
+    const activeCount = useMemo(() => rows.filter((r) => isActive(r.status)).length, [rows]);
 
     if (loading && rows.length === 0) return <PageLoader label="Loading currencies…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-currency-page">
             <PageHeader
                 kicker="Setup"
                 title="Currency"
-                description="Exchange rates, symbols, and display formatting for prices."
+                description="Exchange rates, symbols, and storefront price formatting."
                 crumbs={setupCrumbs('Currency')}
                 actions={
                     <button type="button" className="btn btn-primary rounded-2 px-4" onClick={openCreate}>
@@ -869,10 +919,44 @@ export function CurrencyPage() {
                 }
             />
 
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <div className="staff-stat">
+                        <div className="staff-stat-label">Currencies</div>
+                        <div className="staff-stat-value">{meta?.total ?? rows.length}</div>
+                    </div>
+                </div>
+                <div className="col-md-4 mb-3">
+                    <div className="staff-stat">
+                        <div className="staff-stat-label">Active on this page</div>
+                        <div className="staff-stat-value">{activeCount}</div>
+                    </div>
+                </div>
+                <div className="col-md-4 mb-3">
+                    <div className="staff-stat">
+                        <div className="staff-stat-label">System default</div>
+                        <div className="currency-default-stat">
+                            {selectedDefault ? (
+                                <>
+                                    <CurrencyFlag code={selectedDefault.code} symbol={selectedDefault.symbol} size={24} />
+                                    <div>
+                                        <div className="fw-800">{selectedDefault.code}</div>
+                                        <div className="text-muted fs-12">{selectedDefault.name}</div>
+                                    </div>
+                                </>
+                            ) : (
+                                <span className="text-muted fs-13">Not set</span>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div className="row gutters-16">
                 <div className="col-xl-8 mb-3">
                     <Panel
-                        title="Currencies"
+                        title="All currencies"
+                        className="staff-panel"
                         action={
                             <SetupSearch
                                 value={searchDraft}
@@ -882,10 +966,10 @@ export function CurrencyPage() {
                         }
                     >
                         <div className="table-responsive">
-                            <table className="table aiz-table mb-0 staff-table">
+                            <table className="table aiz-table mb-0 staff-table currency-table">
                                 <thead>
                                     <tr>
-                                        <th>Name</th>
+                                        <th>Currency</th>
                                         <th>Symbol</th>
                                         <th>Code</th>
                                         <th>Rate</th>
@@ -895,30 +979,48 @@ export function CurrencyPage() {
                                 </thead>
                                 <tbody>
                                     {rows.length === 0 && <EmptyTableRow colSpan={6} message="No currencies yet." />}
-                                    {rows.map((row) => (
-                                        <tr key={row.id}>
-                                            <td className="fw-600">{row.name}</td>
-                                            <td>{row.symbol}</td>
-                                            <td>{row.code}</td>
-                                            <td>{row.exchange_rate}</td>
-                                            <td>
-                                                <Toggle
-                                                    label=""
-                                                    checked={isActive(row.status)}
-                                                    onChange={(v) => onStatus(row, v)}
-                                                />
-                                            </td>
-                                            <td className="text-right">
-                                                <button
-                                                    type="button"
-                                                    className="setup-icon-btn btn btn-soft-primary btn-sm"
-                                                    onClick={() => openEdit(row)}
-                                                >
-                                                    Edit
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                    {rows.map((row) => {
+                                        const isDefault = String(row.id) === String(settings.system_default_currency);
+                                        return (
+                                            <tr key={row.id} className={isDefault ? 'currency-row-default' : undefined}>
+                                                <td>
+                                                    <div className="currency-name-cell">
+                                                        <span className="currency-flag-wrap">
+                                                            <CurrencyFlag code={row.code} symbol={row.symbol} size={24} />
+                                                        </span>
+                                                        <div className="currency-name-meta">
+                                                            <span className="currency-name-text">{row.name}</span>
+                                                            {isDefault && <span className="lang-default-badge">Default</span>}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span className="currency-symbol-pill">{row.symbol}</span>
+                                                </td>
+                                                <td>
+                                                    <span className="lang-code-pill">{row.code}</span>
+                                                </td>
+                                                <td className="fw-700">{row.exchange_rate}</td>
+                                                <td>
+                                                    <Toggle
+                                                        label=""
+                                                        checked={isActive(row.status)}
+                                                        onChange={(v) => onStatus(row, v)}
+                                                        disabled={isDefault}
+                                                    />
+                                                </td>
+                                                <td className="text-right">
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-soft-primary btn-sm"
+                                                        onClick={() => openEdit(row)}
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
@@ -927,11 +1029,19 @@ export function CurrencyPage() {
                 </div>
                 <div className="col-xl-4 mb-3">
                     <div className="setup-card setup-currency-settings">
-                        <div className="setup-card-head">
-                            <h5 className="mb-0">Currency settings</h5>
+                        <div className="setup-card-head lang-default-card-head">
+                            <div>
+                                <h5 className="mb-0">Currency settings</h5>
+                                <p className="lang-default-card-sub mb-0">Default currency &amp; price display format</p>
+                            </div>
+                            {selectedDefault && (
+                                <span className="lang-default-preview">
+                                    <CurrencyFlag code={selectedDefault.code} symbol={selectedDefault.symbol} size={22} />
+                                </span>
+                            )}
                         </div>
                         <div className="setup-card-body">
-                            <form onSubmit={saveSettings}>
+                            <form onSubmit={saveSettings} className="lang-default-form">
                                 <Field label="System default currency">
                                     <SearchableSelect
                                         value={settings.system_default_currency}
@@ -941,6 +1051,8 @@ export function CurrencyPage() {
                                         searchPlaceholder="Type currency name or code…"
                                         getOptionValue={(c) => String(c.id)}
                                         getOptionLabel={(c) => `${c.name} (${c.code}) ${c.symbol || ''}`.trim()}
+                                        renderValue={(c) => <CurrencyOptionRow currency={c} />}
+                                        renderOption={(c) => <CurrencyOptionRow currency={c} />}
                                     />
                                 </Field>
                                 <Field label="Symbol format">
@@ -983,7 +1095,7 @@ export function CurrencyPage() {
                                         searchPlaceholder="Search…"
                                     />
                                 </Field>
-                                <button type="submit" className="btn btn-primary btn-block" disabled={settingsSaving}>
+                                <button type="submit" className="btn btn-primary lang-default-save" disabled={settingsSaving}>
                                     {settingsSaving ? 'Saving…' : 'Save settings'}
                                 </button>
                             </form>
@@ -993,12 +1105,13 @@ export function CurrencyPage() {
             </div>
 
             <SetupDrawer open={drawerOpen} title={editing ? 'Edit currency' : 'Add currency'} onClose={closeDrawer}>
-                <form onSubmit={onSubmit}>
+                <form onSubmit={onSubmit} className="staff-form-grid">
                     <Field label="Name" required>
                         <input
                             className="form-control"
                             value={form.name}
                             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                            placeholder="e.g. Bangladeshi Taka"
                         />
                     </Field>
                     <Field label="Symbol" required>
@@ -1006,16 +1119,21 @@ export function CurrencyPage() {
                             className="form-control"
                             value={form.symbol}
                             onChange={(e) => setForm((f) => ({ ...f, symbol: e.target.value }))}
+                            placeholder="৳"
                         />
                     </Field>
                     <Field label="Code" required>
-                        <input
-                            className="form-control"
-                            value={form.code}
-                            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-                        />
+                        <div className="lang-code-field">
+                            <input
+                                className="form-control"
+                                value={form.code}
+                                onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
+                                placeholder="BDT"
+                            />
+                            {form.code ? <CurrencyFlag code={form.code} symbol={form.symbol} size={24} /> : null}
+                        </div>
                     </Field>
-                    <Field label="Exchange rate" required>
+                    <Field label="Exchange rate" required hint="Relative to your system default currency.">
                         <input
                             type="number"
                             step="any"
@@ -1023,6 +1141,7 @@ export function CurrencyPage() {
                             className="form-control"
                             value={form.exchange_rate}
                             onChange={(e) => setForm((f) => ({ ...f, exchange_rate: e.target.value }))}
+                            placeholder="1"
                         />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}

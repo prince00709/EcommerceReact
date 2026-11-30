@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { spa } from '../api/client';
+import { translateKey } from '../utils/translate';
 
 const AppContext = createContext(null);
 
@@ -46,7 +47,14 @@ export function AppProvider({ children }) {
     const [currencies, setCurrencies] = useState([]);
     const [locale, setLocaleState] = useState('en');
     const [rtl, setRtl] = useState(false);
+    const [translations, setTranslations] = useState({});
+    const [translationsFallback, setTranslationsFallback] = useState({});
     const [loading, setLoading] = useState(true);
+
+    const applyTranslationMaps = useCallback((payload = {}) => {
+        setTranslations(payload.translations || {});
+        setTranslationsFallback(payload.translations_fallback || {});
+    }, []);
 
     useEffect(() => {
         let mounted = true;
@@ -60,6 +68,7 @@ export function AppProvider({ children }) {
                 setSettings(payload);
                 setLanguages(payload.languages || []);
                 setCurrencies(payload.currencies || []);
+                applyTranslationMaps(payload);
                 const nextLocale = payload.locale || payload.default_language || 'en';
                 setLocaleState(nextLocale);
                 const nextRtl = !!payload.rtl;
@@ -73,21 +82,39 @@ export function AppProvider({ children }) {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [applyTranslationMaps]);
+
+    const refreshTranslations = useCallback(async (nextLocale) => {
+        const { data } = await spa.translations(nextLocale || undefined);
+        if (!data?.result) return null;
+        applyTranslationMaps(data);
+        return data;
+    }, [applyTranslationMaps]);
 
     const setLocale = useCallback(async (code) => {
-        const { data } = await spa.setLocale({ code });
+        const localeCode = typeof code === 'string' ? code : code?.code;
+        const { data } = await spa.setLocale(localeCode);
         if (!data?.result) {
             throw new Error(data?.message || 'Failed to change language');
         }
-        const nextLocale = data.locale || code;
+        const nextLocale = data.locale || localeCode;
         const nextRtl = !!data.rtl;
         setLocaleState(nextLocale);
         setRtl(nextRtl);
         applyDocumentDirection(nextRtl, nextLocale);
+        if (data.translations || data.translations_fallback) {
+            applyTranslationMaps(data);
+        } else {
+            await refreshTranslations(nextLocale);
+        }
         setSettings((prev) => (prev ? { ...prev, locale: nextLocale, rtl: nextRtl } : prev));
         return data;
-    }, []);
+    }, [applyTranslationMaps, refreshTranslations]);
+
+    const t = useCallback(
+        (key) => translateKey(key, translations, translationsFallback),
+        [translations, translationsFallback]
+    );
 
     const value = useMemo(
         () => ({
@@ -97,9 +124,12 @@ export function AppProvider({ children }) {
             currencies,
             locale,
             rtl,
+            translations,
             setLocale,
+            refreshTranslations,
+            t,
         }),
-        [settings, loading, languages, currencies, locale, rtl, setLocale]
+        [settings, loading, languages, currencies, locale, rtl, translations, setLocale, refreshTranslations, t]
     );
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
@@ -109,4 +139,9 @@ export function useApp() {
     const ctx = useContext(AppContext);
     if (!ctx) throw new Error('useApp must be used within AppProvider');
     return ctx;
+}
+
+/** Shortcut when only translate() is needed. */
+export function useTranslate() {
+    return useApp().t;
 }

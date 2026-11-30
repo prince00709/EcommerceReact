@@ -26,6 +26,72 @@ function msg(res, fallback) {
     return res?.data?.message || fallback;
 }
 
+function SetupStat({ label, value, hint }) {
+    return (
+        <div className="staff-stat">
+            <div className="staff-stat-label">{label}</div>
+            <div className="staff-stat-value">{value}</div>
+            {hint ? <div className="staff-stat-link" style={{ pointerEvents: 'none', color: '#64748b' }}>{hint}</div> : null}
+        </div>
+    );
+}
+
+function HowItWorks({ title = 'How it works', steps = [] }) {
+    return (
+        <div className="setup-how-card">
+            <div className="setup-how-title">{title}</div>
+            <ol className="setup-how-steps">
+                {steps.map((step, i) => (
+                    <li key={i}>
+                        <span className="setup-how-num">{i + 1}</span>
+                        <span>{step}</span>
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
+
+function ConfigCard({ title, subtitle, badge, children, className = '' }) {
+    return (
+        <div className={`setup-config-card ${className}`.trim()}>
+            <div className="setup-config-card-head">
+                <div>
+                    <h5 className="mb-0">{title}</h5>
+                    {subtitle ? <p className="setup-config-card-sub mb-0">{subtitle}</p> : null}
+                </div>
+                {badge ? <span className={`setup-config-badge ${badge.on ? 'is-on' : 'is-off'}`}>{badge.label}</span> : null}
+            </div>
+            <div className="setup-config-card-body">{children}</div>
+        </div>
+    );
+}
+
+function SaveBar({ saving, label = 'Save changes', disabled = false }) {
+    return (
+        <div className="setup-save-bar">
+            <button type="submit" className="btn btn-primary px-4" disabled={saving || disabled}>
+                {saving ? 'Saving…' : label}
+            </button>
+        </div>
+    );
+}
+
+function EnvInput({ label, hint, type, value, onChange, placeholder }) {
+    return (
+        <Field label={label} hint={hint}>
+            <input
+                className="form-control"
+                type={type || (String(label).toLowerCase().includes('secret') || String(label).toLowerCase().includes('password') ? 'password' : 'text')}
+                value={value ?? ''}
+                placeholder={placeholder}
+                onChange={(e) => onChange(e.target.value)}
+                autoComplete="off"
+            />
+        </Field>
+    );
+}
+
 // ——— Tax ———
 export function TaxPage() {
     const { confirm } = useConfirm();
@@ -37,6 +103,7 @@ export function TaxPage() {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState(emptyTaxForm);
+    const [statusBusy, setStatusBusy] = useState(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -55,6 +122,8 @@ export function TaxPage() {
     useEffect(() => {
         load();
     }, [load]);
+
+    const activeCount = useMemo(() => rows.filter((r) => isActive(r.tax_status)).length, [rows]);
 
     const closeDrawer = (force = false) => {
         if (saving && !force) return;
@@ -88,7 +157,12 @@ export function TaxPage() {
     };
 
     const onDelete = async (row) => {
-        const ok = await confirm({ title: 'Delete tax?', message: `Remove “${row.name}”?`, confirmText: 'Delete', tone: 'danger' });
+        const ok = await confirm({
+            title: 'Delete tax?',
+            message: `Remove “${row.name}”? Product tax links for this name will also be cleared.`,
+            confirmText: 'Delete',
+            tone: 'danger',
+        });
         if (!ok) return;
         try {
             await adminApi.setupTaxDelete(row.id);
@@ -99,24 +173,30 @@ export function TaxPage() {
         }
     };
 
-    const onToggleStatus = async (row) => {
+    const onToggleStatus = async (row, next) => {
+        if (statusBusy === row.id) return;
+        const prev = row.tax_status;
+        setStatusBusy(row.id);
+        setRows((list) => list.map((r) => (r.id === row.id ? { ...r, tax_status: next ? 1 : 0 } : r)));
         try {
             await adminApi.setupTaxStatus(row.id, {});
-            notify.success('Tax status updated.');
-            await load();
+            notify.success(next ? 'Tax activated.' : 'Tax deactivated.');
         } catch (err) {
             notify.error(err);
+            setRows((list) => list.map((r) => (r.id === row.id ? { ...r, tax_status: prev } : r)));
+        } finally {
+            setStatusBusy(null);
         }
     };
 
     if (loading && rows.length === 0) return <PageLoader label="Loading taxes…" />;
 
     return (
-        <div className="staff-page">
+        <div className="staff-page setup-tax-page">
             <PageHeader
                 kicker="Setup"
                 title="Vat & TAX"
-                description="Define tax names applied to products and checkout."
+                description="Create tax names (VAT, GST…) then assign rates on each product. Only active taxes apply at checkout."
                 crumbs={setupCrumbs('Vat & TAX')}
                 actions={
                     <button
@@ -132,53 +212,109 @@ export function TaxPage() {
                     </button>
                 }
             />
-            <Panel title="Tax list">
-                <div className="table-responsive">
-                    <table className="table aiz-table mb-0 staff-table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Status</th>
-                                <th className="text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.length === 0 && <EmptyTableRow colSpan={3} message="No taxes defined." />}
-                            {rows.map((row) => (
-                                <tr key={row.id}>
-                                    <td className="fw-600">{row.name}</td>
-                                    <td>
-                                        <button type="button" className="btn btn-link p-0 border-0" onClick={() => onToggleStatus(row)}>
-                                            <StatusBadge active={isActive(row.tax_status)} />
-                                        </button>
-                                    </td>
-                                    <td className="text-right text-nowrap">
-                                        <button
-                                            type="button"
-                                            className="btn btn-soft-primary btn-sm mr-1"
-                                            onClick={() => {
-                                                setEditing(row);
-                                                setForm({ name: row.name || '' });
-                                                setDrawerOpen(true);
-                                            }}
-                                        >
-                                            Edit
-                                        </button>
-                                        <button type="button" className="btn btn-soft-danger btn-sm" onClick={() => onDelete(row)}>
-                                            Delete
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Tax names" value={meta?.total ?? rows.length} hint="Catalog of tax types" />
                 </div>
-                <ListPager meta={meta} page={page} setPage={setPage} />
-            </Panel>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Active on this page" value={activeCount} hint="Available for products" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Where rates live" value="Products" hint="Percent or flat amount" />
+                </div>
+            </div>
+
+            <div className="row gutters-16">
+                <div className="col-xl-8 mb-3">
+                    <Panel title="Tax list" className="staff-panel">
+                        <div className="table-responsive">
+                            <table className="table aiz-table mb-0 staff-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tax name</th>
+                                        <th>Status</th>
+                                        <th className="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.length === 0 && (
+                                        <EmptyTableRow colSpan={3} message="No taxes yet. Add VAT, GST, or a custom tax name." />
+                                    )}
+                                    {rows.map((row) => (
+                                        <tr key={row.id}>
+                                            <td>
+                                                <div className="tax-name-cell">
+                                                    <span className="tax-name-icon" aria-hidden="true">
+                                                        %
+                                                    </span>
+                                                    <div>
+                                                        <div className="fw-700">{row.name}</div>
+                                                        <div className="text-muted fs-12">Assigned per product at edit time</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <Toggle
+                                                    label=""
+                                                    checked={isActive(row.tax_status)}
+                                                    disabled={statusBusy === row.id}
+                                                    onChange={(v) => onToggleStatus(row, v)}
+                                                />
+                                            </td>
+                                            <td className="text-right text-nowrap">
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-soft-primary btn-sm mr-1"
+                                                    onClick={() => {
+                                                        setEditing(row);
+                                                        setForm({ name: row.name || '' });
+                                                        setDrawerOpen(true);
+                                                    }}
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button type="button" className="btn btn-soft-danger btn-sm" onClick={() => onDelete(row)}>
+                                                    Delete
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <ListPager meta={meta} page={page} setPage={setPage} />
+                    </Panel>
+                </div>
+                <div className="col-xl-4 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Add a tax name here (e.g. VAT, GST, Service tax).',
+                            'Keep it Active so it appears when editing products.',
+                            'On each product, set the rate as percent (%) or flat amount.',
+                            'At checkout, only active taxes linked to cart products are charged.',
+                        ]}
+                    />
+                    <div className="setup-tip-card mt-3">
+                        <div className="setup-tip-title">Tip</div>
+                        <p className="mb-0">
+                            This page does not store the percentage. Rates are product-level, so the same VAT name can be 5% on one
+                            item and 15% on another.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <SetupDrawer open={drawerOpen} title={editing ? 'Edit tax' : 'Add tax'} onClose={closeDrawer}>
-                <form onSubmit={onSubmit}>
-                    <Field label="Name" required>
-                        <input className="form-control" value={form.name} onChange={(e) => setForm({ name: e.target.value })} />
+                <form onSubmit={onSubmit} className="staff-form-grid">
+                    <Field label="Tax name" required hint="Shown on product edit and invoices (e.g. VAT, GST).">
+                        <input
+                            className="form-control"
+                            value={form.name}
+                            onChange={(e) => setForm({ name: e.target.value })}
+                            placeholder="e.g. VAT"
+                            autoFocus
+                        />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}
                 </form>
@@ -440,41 +576,74 @@ export function SmtpSettingsPage() {
 
     if (loading) return <PageLoader label="Loading SMTP…" />;
 
+    const driver = (form.MAIL_DRIVER || 'smtp').toLowerCase();
+
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="SMTP settings" description="Outgoing mail server for order and account emails." crumbs={setupCrumbs('SMTP')} />
-            <Panel title="Mail server">
-                <form onSubmit={onSave}>
-                    {SMTP_KEYS.map((key) => (
-                        <Field key={key} label={key.replace(/_/g, ' ')}>
+            <PageHeader
+                kicker="Setup"
+                title="SMTP settings"
+                description="Outgoing mail for orders, password resets, and account notifications."
+                crumbs={setupCrumbs('SMTP')}
+            />
+
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Driver" value={driver || '—'} hint="MAIL_DRIVER" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Host" value={form.MAIL_HOST || '—'} hint={form.MAIL_PORT ? `Port ${form.MAIL_PORT}` : 'MAIL_HOST'} />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="From" value={form.MAIL_FROM_ADDRESS || '—'} hint={form.MAIL_FROM_NAME || 'MAIL_FROM_ADDRESS'} />
+                </div>
+            </div>
+
+            <div className="row gutters-16">
+                <div className="col-xl-8 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard title="Mail server" subtitle="Credentials from your email provider (Gmail, SES, Mailgun, etc.)">
+                            <div className="row gutters-16">
+                                {SMTP_KEYS.map((key) => (
+                                    <div className="col-md-6" key={key}>
+                                        <EnvInput
+                                            label={key.replace(/_/g, ' ')}
+                                            type={key.includes('PASSWORD') ? 'password' : 'text'}
+                                            value={form[key]}
+                                            onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                            <SaveBar saving={saving} label="Save SMTP" />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-4 mb-3">
+                    <ConfigCard title="Send test email" subtitle="Verify the server can deliver mail">
+                        <Field label="Recipient">
                             <input
+                                type="email"
                                 className="form-control"
-                                type={key.includes('PASSWORD') ? 'password' : 'text'}
-                                value={form[key] ?? ''}
-                                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                                placeholder="you@example.com"
+                                value={testEmail}
+                                onChange={(e) => setTestEmail(e.target.value)}
                             />
                         </Field>
-                    ))}
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save SMTP'}
-                    </button>
-                </form>
-            </Panel>
-            <Panel title="Send test email" className="mt-3">
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                    <input
-                        type="email"
-                        className="form-control"
-                        style={{ maxWidth: 320 }}
-                        placeholder="you@example.com"
-                        value={testEmail}
-                        onChange={(e) => setTestEmail(e.target.value)}
+                        <button type="button" className="btn btn-soft-primary btn-block" disabled={testing} onClick={onTest}>
+                            {testing ? 'Sending…' : 'Send test'}
+                        </button>
+                    </ConfigCard>
+                    <HowItWorks
+                        title="Checklist"
+                        steps={[
+                            'Save host, port, username, password, and encryption.',
+                            'Set From address to a mailbox your provider allows.',
+                            'Send a test email before going live.',
+                        ]}
                     />
-                    <button type="button" className="btn btn-soft-primary" disabled={testing} onClick={onTest}>
-                        {testing ? 'Sending…' : 'Send test'}
-                    </button>
                 </div>
-            </Panel>
+            </div>
         </div>
     );
 }
@@ -529,30 +698,72 @@ export function OrderConfigPage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Order configuration" description="Minimum order rules at checkout." crumbs={setupCrumbs('Order')} />
-            <Panel title="Minimum order">
-                <form onSubmit={onSave}>
-                    <Toggle
-                        label="Enable minimum order amount check"
-                        checked={form.minimum_order_amount_check}
-                        onChange={(v) => setForm((f) => ({ ...f, minimum_order_amount_check: v }))}
+            <PageHeader
+                kicker="Setup"
+                title="Order configuration"
+                description="Checkout rules for the smallest order customers can place."
+                crumbs={setupCrumbs('Order')}
+            />
+
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-6 mb-3">
+                    <SetupStat
+                        label="Minimum order rule"
+                        value={form.minimum_order_amount_check ? 'On' : 'Off'}
+                        hint={form.minimum_order_amount_check ? 'Enforced at checkout' : 'No cart minimum'}
                     />
-                    <Field label="Minimum order amount">
-                        <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            className="form-control"
-                            disabled={!form.minimum_order_amount_check}
-                            value={form.minimum_order_amount}
-                            onChange={(e) => setForm((f) => ({ ...f, minimum_order_amount: e.target.value }))}
-                        />
-                    </Field>
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+                </div>
+                <div className="col-md-6 mb-3">
+                    <SetupStat
+                        label="Minimum amount"
+                        value={form.minimum_order_amount_check ? form.minimum_order_amount || '0' : '—'}
+                        hint="In system default currency"
+                    />
+                </div>
+            </div>
+
+            <div className="row gutters-16">
+                <div className="col-xl-7 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard
+                            title="Minimum order"
+                            subtitle="Block checkout when the cart subtotal is below this amount"
+                            badge={{
+                                on: form.minimum_order_amount_check,
+                                label: form.minimum_order_amount_check ? 'Enabled' : 'Disabled',
+                            }}
+                        >
+                            <Toggle
+                                label="Enable minimum order amount check"
+                                checked={form.minimum_order_amount_check}
+                                onChange={(v) => setForm((f) => ({ ...f, minimum_order_amount_check: v }))}
+                            />
+                            <Field label="Minimum order amount" hint="Compared against cart total before shipping and discounts.">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    className="form-control"
+                                    disabled={!form.minimum_order_amount_check}
+                                    value={form.minimum_order_amount}
+                                    onChange={(e) => setForm((f) => ({ ...f, minimum_order_amount: e.target.value }))}
+                                    placeholder="0"
+                                />
+                            </Field>
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-5 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Turn on the minimum order check.',
+                            'Enter the lowest cart total you will accept.',
+                            'Customers below that amount cannot complete checkout.',
+                        ]}
+                    />
+                </div>
+            </div>
         </div>
     );
 }
@@ -620,40 +831,62 @@ export function FilesystemPage() {
 
     if (loading) return <PageLoader label="Loading filesystem…" />;
 
+    const driver = form.FILESYSTEM_DRIVER || 'local';
+
     return (
         <div className="staff-page">
             <PageHeader
                 kicker="Setup"
                 title="File system & cache"
-                description="Storage driver, cloud credentials, and cache/session drivers."
+                description="Where uploads live, and which drivers power cache and sessions."
                 crumbs={setupCrumbs('Filesystem')}
             />
+
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Storage driver" value={driver} hint="Product images & uploads" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Cache" value={form.CACHE_DRIVER || '—'} hint="CACHE_DRIVER" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Session" value={form.SESSION_DRIVER || '—'} hint="SESSION_DRIVER" />
+                </div>
+            </div>
+
             <form onSubmit={onSave}>
-                {FS_GROUPS.map((g) => (
-                    <Panel key={g.title} title={g.title} className="mb-3">
-                        {g.keys.map((key) => (
-                            <Field key={key} label={key}>
-                                {key === 'FILESYSTEM_DRIVER' ? (
-                                    <select className="form-control" value={form[key] ?? 'local'} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}>
-                                        <option value="local">local</option>
-                                        <option value="s3">aws / s3</option>
-                                        <option value="backblaze">backblaze</option>
-                                    </select>
-                                ) : (
-                                    <input
-                                        className="form-control"
-                                        type={key.includes('PASSWORD') || key.includes('SECRET') ? 'password' : 'text'}
-                                        value={form[key] ?? ''}
-                                        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                                    />
+                <div className="row gutters-16">
+                    {FS_GROUPS.map((g) => (
+                        <div className="col-xl-6 mb-3" key={g.title}>
+                            <ConfigCard title={g.title} subtitle={`${g.keys.length} settings`}>
+                                {g.keys.map((key) =>
+                                    key === 'FILESYSTEM_DRIVER' ? (
+                                        <Field key={key} label={key} hint="local keeps files on this server; s3 / backblaze use cloud storage.">
+                                            <select
+                                                className="form-control"
+                                                value={form[key] ?? 'local'}
+                                                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                                            >
+                                                <option value="local">local</option>
+                                                <option value="s3">aws / s3</option>
+                                                <option value="backblaze">backblaze</option>
+                                            </select>
+                                        </Field>
+                                    ) : (
+                                        <EnvInput
+                                            key={key}
+                                            label={key}
+                                            type={key.includes('PASSWORD') || key.includes('SECRET') ? 'password' : 'text'}
+                                            value={form[key]}
+                                            onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
+                                        />
+                                    )
                                 )}
-                            </Field>
-                        ))}
-                    </Panel>
-                ))}
-                <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                    {saving ? 'Saving…' : 'Save configuration'}
-                </button>
+                            </ConfigCard>
+                        </div>
+                    ))}
+                </div>
+                <SaveBar saving={saving} label="Save configuration" />
             </form>
         </div>
     );
@@ -714,32 +947,61 @@ export function SocialLoginPage() {
 
     if (loading) return <PageLoader label="Loading social login…" />;
 
+    const enabledCount = SOCIAL_PROVIDERS.filter((p) => isActive(toggles[p.toggle])).length;
+
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Social media logins" description="OAuth providers for customer sign-in." crumbs={setupCrumbs('Social login')} />
+            <PageHeader
+                kicker="Setup"
+                title="Social media logins"
+                description="Let customers sign in with Google, Facebook, Twitter, or Apple."
+                crumbs={setupCrumbs('Social login')}
+            />
+
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Providers" value={SOCIAL_PROVIDERS.length} hint="Configured below" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Enabled" value={enabledCount} hint="Visible on login / register" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Credentials" value="OAuth" hint="Client ID + secret from each console" />
+                </div>
+            </div>
+
             <form onSubmit={onSave}>
-                {SOCIAL_PROVIDERS.map((p) => (
-                    <Panel key={p.toggle} title={p.title} className="mb-3">
-                        <Toggle
-                            label={`Enable ${p.title} login`}
-                            checked={isActive(toggles[p.toggle])}
-                            onChange={(v) => setToggles((t) => ({ ...t, [p.toggle]: v ? 1 : 0 }))}
-                        />
-                        {p.env.map((key) => (
-                            <Field key={key} label={key}>
-                                <input
-                                    className="form-control"
-                                    type={key.includes('SECRET') ? 'password' : 'text'}
-                                    value={env[key] ?? ''}
-                                    onChange={(e) => setEnv((f) => ({ ...f, [key]: e.target.value }))}
-                                />
-                            </Field>
-                        ))}
-                    </Panel>
-                ))}
-                <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                    {saving ? 'Saving…' : 'Save'}
-                </button>
+                <div className="row gutters-16">
+                    {SOCIAL_PROVIDERS.map((p) => {
+                        const on = isActive(toggles[p.toggle]);
+                        return (
+                            <div className="col-xl-6 mb-3" key={p.toggle}>
+                                <ConfigCard
+                                    title={p.title}
+                                    subtitle={`Enable ${p.title} login and paste app credentials`}
+                                    badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                                    className="setup-social-card"
+                                >
+                                    <Toggle
+                                        label={`Enable ${p.title} login`}
+                                        checked={on}
+                                        onChange={(v) => setToggles((t) => ({ ...t, [p.toggle]: v ? 1 : 0 }))}
+                                    />
+                                    {p.env.map((key) => (
+                                        <EnvInput
+                                            key={key}
+                                            label={key}
+                                            type={key.includes('SECRET') ? 'password' : 'text'}
+                                            value={env[key]}
+                                            onChange={(v) => setEnv((f) => ({ ...f, [key]: v }))}
+                                        />
+                                    ))}
+                                </ConfigCard>
+                            </div>
+                        );
+                    })}
+                </div>
+                <SaveBar saving={saving} label="Save social logins" />
             </form>
         </div>
     );
@@ -789,18 +1051,46 @@ export function FacebookChatPage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Facebook chat" description="Messenger customer chat widget." crumbs={setupCrumbs('Facebook chat')} />
-            <Panel title="Configuration">
-                <form onSubmit={onSave}>
-                    <Toggle label="Enable Facebook chat" checked={form.facebook_chat} onChange={(v) => setForm((f) => ({ ...f, facebook_chat: v }))} />
-                    <Field label="Facebook page ID">
-                        <input className="form-control" value={form.FACEBOOK_PAGE_ID} onChange={(e) => setForm((f) => ({ ...f, FACEBOOK_PAGE_ID: e.target.value }))} />
-                    </Field>
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+            <PageHeader
+                kicker="Setup"
+                title="Facebook chat"
+                description="Messenger customer chat widget on the storefront."
+                crumbs={setupCrumbs('Facebook chat')}
+            />
+            <div className="row gutters-16">
+                <div className="col-xl-7 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard
+                            title="Messenger widget"
+                            subtitle="Uses your Facebook Page ID for the chat plugin"
+                            badge={{ on: form.facebook_chat, label: form.facebook_chat ? 'Enabled' : 'Disabled' }}
+                        >
+                            <Toggle
+                                label="Enable Facebook chat"
+                                checked={form.facebook_chat}
+                                onChange={(v) => setForm((f) => ({ ...f, facebook_chat: v }))}
+                            />
+                            <EnvInput
+                                label="Facebook page ID"
+                                hint="Numeric Page ID from Facebook Page settings → About."
+                                value={form.FACEBOOK_PAGE_ID}
+                                onChange={(v) => setForm((f) => ({ ...f, FACEBOOK_PAGE_ID: v }))}
+                                placeholder="e.g. 123456789012345"
+                            />
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-5 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Create or open your Facebook Page.',
+                            'Copy the Page ID into the field.',
+                            'Enable the widget and save — it appears on the storefront.',
+                        ]}
+                    />
+                </div>
+            </div>
         </div>
     );
 }
@@ -863,32 +1153,70 @@ export function WhatsappChatPage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="WhatsApp chat" description="Floating WhatsApp button and order notifications." crumbs={setupCrumbs('WhatsApp')} />
-            <Panel title="Settings">
-                <form onSubmit={onSave}>
-                    <Toggle label="WhatsApp chat widget" checked={form.whatsapp_chat} onChange={(v) => setForm((f) => ({ ...f, whatsapp_chat: v }))} />
-                    <Toggle label="Order via WhatsApp" checked={form.whatsapp_order} onChange={(v) => setForm((f) => ({ ...f, whatsapp_order: v }))} />
-                    <Toggle
-                        label="Seller products on order message"
-                        checked={form.whatsapp_order_seller_prods}
-                        onChange={(v) => setForm((f) => ({ ...f, whatsapp_order_seller_prods: v }))}
+            <PageHeader
+                kicker="Setup"
+                title="WhatsApp chat"
+                description="Floating chat button and optional order messages via WhatsApp."
+                crumbs={setupCrumbs('WhatsApp')}
+            />
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Chat widget" value={form.whatsapp_chat ? 'On' : 'Off'} />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Order via WhatsApp" value={form.whatsapp_order ? 'On' : 'Off'} />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Number" value={form.WHATSAPP_NUMBER || '—'} hint="Include country code" />
+                </div>
+            </div>
+            <div className="row gutters-16">
+                <div className="col-xl-8 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard title="WhatsApp settings" subtitle="Storefront button and order notification template">
+                            <Toggle
+                                label="WhatsApp chat widget"
+                                checked={form.whatsapp_chat}
+                                onChange={(v) => setForm((f) => ({ ...f, whatsapp_chat: v }))}
+                            />
+                            <Toggle
+                                label="Order via WhatsApp"
+                                checked={form.whatsapp_order}
+                                onChange={(v) => setForm((f) => ({ ...f, whatsapp_order: v }))}
+                            />
+                            <Toggle
+                                label="Include seller products on order message"
+                                checked={form.whatsapp_order_seller_prods}
+                                onChange={(v) => setForm((f) => ({ ...f, whatsapp_order_seller_prods: v }))}
+                            />
+                            <EnvInput
+                                label="WhatsApp number"
+                                hint="Full international number without + or spaces works best (e.g. 8801XXXXXXXXX)."
+                                value={form.WHATSAPP_NUMBER}
+                                onChange={(v) => setForm((f) => ({ ...f, WHATSAPP_NUMBER: v }))}
+                            />
+                            <Field label="Order message template" hint="Placeholders from your theme are kept as-is.">
+                                <textarea
+                                    className="form-control"
+                                    rows={6}
+                                    value={form.order_messege_template}
+                                    onChange={(e) => setForm((f) => ({ ...f, order_messege_template: e.target.value }))}
+                                />
+                            </Field>
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-4 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Enter the business WhatsApp number with country code.',
+                            'Enable the floating chat widget for visitors.',
+                            'Optionally enable order-via-WhatsApp and customize the template.',
+                        ]}
                     />
-                    <Field label="WhatsApp number">
-                        <input className="form-control" value={form.WHATSAPP_NUMBER} onChange={(e) => setForm((f) => ({ ...f, WHATSAPP_NUMBER: e.target.value }))} />
-                    </Field>
-                    <Field label="Order message template">
-                        <textarea
-                            className="form-control"
-                            rows={5}
-                            value={form.order_messege_template}
-                            onChange={(e) => setForm((f) => ({ ...f, order_messege_template: e.target.value }))}
-                        />
-                    </Field>
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+                </div>
+            </div>
         </div>
     );
 }
@@ -941,18 +1269,48 @@ export function FacebookCommentPage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Facebook comment" description="Comments plugin on blog posts." crumbs={setupCrumbs('Facebook comment')} />
-            <Panel title="Configuration">
-                <form onSubmit={onSave}>
-                    <Toggle label="Enable Facebook comments" checked={form.facebook_comment} onChange={(v) => setForm((f) => ({ ...f, facebook_comment: v }))} />
-                    <Field label="Facebook App ID">
-                        <input className="form-control" value={form.FACEBOOK_APP_ID} onChange={(e) => setForm((f) => ({ ...f, FACEBOOK_APP_ID: e.target.value }))} />
-                    </Field>
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+            <PageHeader
+                kicker="Setup"
+                title="Facebook comment"
+                description="Facebook Comments plugin for blog posts."
+                crumbs={setupCrumbs('Facebook comment')}
+            />
+            <div className="row gutters-16">
+                <div className="col-xl-7 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard
+                            title="Comments plugin"
+                            subtitle="Requires a Facebook App ID"
+                            badge={{
+                                on: form.facebook_comment,
+                                label: form.facebook_comment ? 'Enabled' : 'Disabled',
+                            }}
+                        >
+                            <Toggle
+                                label="Enable Facebook comments"
+                                checked={form.facebook_comment}
+                                onChange={(v) => setForm((f) => ({ ...f, facebook_comment: v }))}
+                            />
+                            <EnvInput
+                                label="Facebook App ID"
+                                value={form.FACEBOOK_APP_ID}
+                                onChange={(v) => setForm((f) => ({ ...f, FACEBOOK_APP_ID: v }))}
+                                placeholder="App ID from developers.facebook.com"
+                            />
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-5 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Create a Facebook App and copy the App ID.',
+                            'Paste it here and enable comments.',
+                            'Comments appear on blog detail pages that support the plugin.',
+                        ]}
+                    />
+                </div>
+            </div>
         </div>
     );
 }
@@ -1003,44 +1361,99 @@ export function GoogleAnalyticsPage() {
 
     if (loading) return <PageLoader label="Loading analytics…" />;
 
+    const toolsOn = [toggles.google_analytics, toggles.google_tag_manager, toggles.facebook_pixel].filter((v) =>
+        isActive(v)
+    ).length;
+
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Analytics tools" description="Google Analytics, Tag Manager, and Meta pixel." crumbs={setupCrumbs('Google', 'Analytics')} />
-            <Panel title="Tracking">
-                <form onSubmit={onSave}>
-                    <Toggle
-                        label="Google Analytics"
-                        checked={isActive(toggles.google_analytics)}
-                        onChange={(v) => setToggles((t) => ({ ...t, google_analytics: v ? 1 : 0 }))}
-                    />
-                    <Field label="Tracking ID (TRACKING_ID)">
-                        <input className="form-control" value={env.TRACKING_ID ?? ''} onChange={(e) => setEnv((f) => ({ ...f, TRACKING_ID: e.target.value }))} />
-                    </Field>
-                    <Toggle
-                        label="Google Tag Manager"
-                        checked={isActive(toggles.google_tag_manager)}
-                        onChange={(v) => setToggles((t) => ({ ...t, google_tag_manager: v ? 1 : 0 }))}
-                    />
-                    <Field label="GTM ID">
-                        <input
-                            className="form-control"
-                            value={env.GOOGLE_TAG_MANAGER_ID ?? ''}
-                            onChange={(e) => setEnv((f) => ({ ...f, GOOGLE_TAG_MANAGER_ID: e.target.value }))}
-                        />
-                    </Field>
-                    <Toggle
-                        label="Facebook Pixel"
-                        checked={isActive(toggles.facebook_pixel)}
-                        onChange={(v) => setToggles((t) => ({ ...t, facebook_pixel: v ? 1 : 0 }))}
-                    />
-                    <Field label="Pixel ID">
-                        <input className="form-control" value={env.FACEBOOK_PIXEL_ID ?? ''} onChange={(e) => setEnv((f) => ({ ...f, FACEBOOK_PIXEL_ID: e.target.value }))} />
-                    </Field>
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+            <PageHeader
+                kicker="Setup"
+                title="Analytics tools"
+                description="Google Analytics, Tag Manager, and Meta Pixel for storefront tracking."
+                crumbs={setupCrumbs('Google', 'Analytics')}
+            />
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Tools enabled" value={`${toolsOn} / 3`} />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="GA tracking" value={env.TRACKING_ID || '—'} hint="TRACKING_ID" />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="GTM" value={env.GOOGLE_TAG_MANAGER_ID || '—'} hint="Container ID" />
+                </div>
+            </div>
+            <form onSubmit={onSave}>
+                <div className="row gutters-16">
+                    <div className="col-xl-4 mb-3">
+                        <ConfigCard
+                            title="Google Analytics"
+                            subtitle="Measurement / tracking ID"
+                            badge={{
+                                on: isActive(toggles.google_analytics),
+                                label: isActive(toggles.google_analytics) ? 'On' : 'Off',
+                            }}
+                        >
+                            <Toggle
+                                label="Enable Google Analytics"
+                                checked={isActive(toggles.google_analytics)}
+                                onChange={(v) => setToggles((t) => ({ ...t, google_analytics: v ? 1 : 0 }))}
+                            />
+                            <EnvInput
+                                label="Tracking ID"
+                                value={env.TRACKING_ID}
+                                onChange={(v) => setEnv((f) => ({ ...f, TRACKING_ID: v }))}
+                                placeholder="G-XXXXXXXX or UA-…"
+                            />
+                        </ConfigCard>
+                    </div>
+                    <div className="col-xl-4 mb-3">
+                        <ConfigCard
+                            title="Tag Manager"
+                            subtitle="GTM container"
+                            badge={{
+                                on: isActive(toggles.google_tag_manager),
+                                label: isActive(toggles.google_tag_manager) ? 'On' : 'Off',
+                            }}
+                        >
+                            <Toggle
+                                label="Enable Google Tag Manager"
+                                checked={isActive(toggles.google_tag_manager)}
+                                onChange={(v) => setToggles((t) => ({ ...t, google_tag_manager: v ? 1 : 0 }))}
+                            />
+                            <EnvInput
+                                label="GTM ID"
+                                value={env.GOOGLE_TAG_MANAGER_ID}
+                                onChange={(v) => setEnv((f) => ({ ...f, GOOGLE_TAG_MANAGER_ID: v }))}
+                                placeholder="GTM-XXXXXXX"
+                            />
+                        </ConfigCard>
+                    </div>
+                    <div className="col-xl-4 mb-3">
+                        <ConfigCard
+                            title="Meta Pixel"
+                            subtitle="Facebook / Instagram ads"
+                            badge={{
+                                on: isActive(toggles.facebook_pixel),
+                                label: isActive(toggles.facebook_pixel) ? 'On' : 'Off',
+                            }}
+                        >
+                            <Toggle
+                                label="Enable Facebook Pixel"
+                                checked={isActive(toggles.facebook_pixel)}
+                                onChange={(v) => setToggles((t) => ({ ...t, facebook_pixel: v ? 1 : 0 }))}
+                            />
+                            <EnvInput
+                                label="Pixel ID"
+                                value={env.FACEBOOK_PIXEL_ID}
+                                onChange={(v) => setEnv((f) => ({ ...f, FACEBOOK_PIXEL_ID: v }))}
+                            />
+                        </ConfigCard>
+                    </div>
+                </div>
+                <SaveBar saving={saving} label="Save analytics" />
+            </form>
         </div>
     );
 }
@@ -1088,25 +1501,53 @@ export function GoogleRecaptchaPage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Google reCAPTCHA" description="Bot protection on forms." crumbs={setupCrumbs('Google', 'reCAPTCHA')} />
-            <Panel title="reCAPTCHA v3">
-                <form onSubmit={onSave}>
-                    <Toggle label="Enable reCAPTCHA" checked={on} onChange={setOn} />
-                    {['CAPTCHA_KEY', 'RECAPTCHA_SECRET_KEY', 'RECAPTCHA_SCORE_THRESHOLD'].map((key) => (
-                        <Field key={key} label={key}>
-                            <input
-                                className="form-control"
-                                type={key.includes('SECRET') ? 'password' : 'text'}
-                                value={env[key] ?? ''}
-                                onChange={(e) => setEnv((f) => ({ ...f, [key]: e.target.value }))}
+            <PageHeader
+                kicker="Setup"
+                title="Google reCAPTCHA"
+                description="Bot protection for login, register, and other public forms."
+                crumbs={setupCrumbs('Google', 'reCAPTCHA')}
+            />
+            <div className="row gutters-16">
+                <div className="col-xl-7 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard
+                            title="reCAPTCHA v3"
+                            subtitle="Site key, secret, and score threshold"
+                            badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                        >
+                            <Toggle label="Enable reCAPTCHA" checked={on} onChange={setOn} />
+                            <EnvInput
+                                label="CAPTCHA_KEY (site key)"
+                                value={env.CAPTCHA_KEY}
+                                onChange={(v) => setEnv((f) => ({ ...f, CAPTCHA_KEY: v }))}
                             />
-                        </Field>
-                    ))}
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+                            <EnvInput
+                                label="RECAPTCHA_SECRET_KEY"
+                                type="password"
+                                value={env.RECAPTCHA_SECRET_KEY}
+                                onChange={(v) => setEnv((f) => ({ ...f, RECAPTCHA_SECRET_KEY: v }))}
+                            />
+                            <EnvInput
+                                label="RECAPTCHA_SCORE_THRESHOLD"
+                                hint="0.0–1.0. Higher = stricter (typical: 0.5)."
+                                value={env.RECAPTCHA_SCORE_THRESHOLD}
+                                onChange={(v) => setEnv((f) => ({ ...f, RECAPTCHA_SCORE_THRESHOLD: v }))}
+                                placeholder="0.5"
+                            />
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-5 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Create keys in the Google reCAPTCHA admin console.',
+                            'Paste site key and secret here.',
+                            'Enable the toggle — forms that support it will verify visitors.',
+                        ]}
+                    />
+                </div>
+            </div>
         </div>
     );
 }
@@ -1162,32 +1603,74 @@ export function GoogleMapPage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Google Map" description="Store locator defaults and API key." crumbs={setupCrumbs('Google', 'Map')} />
-            <Panel title="Map settings">
-                <form onSubmit={onSave}>
-                    <Toggle label="Enable Google Map" checked={on} onChange={setOn} />
-                    <Field label="Map API key">
-                        <input className="form-control" value={env.MAP_API_KEY ?? ''} onChange={(e) => setEnv((f) => ({ ...f, MAP_API_KEY: e.target.value }))} />
-                    </Field>
-                    <Field label="Default latitude">
-                        <input
-                            className="form-control"
-                            value={location.google_map_latitude ?? ''}
-                            onChange={(e) => setLocation((l) => ({ ...l, google_map_latitude: e.target.value }))}
-                        />
-                    </Field>
-                    <Field label="Default longitude">
-                        <input
-                            className="form-control"
-                            value={location.google_map_longtitude ?? ''}
-                            onChange={(e) => setLocation((l) => ({ ...l, google_map_longtitude: e.target.value }))}
-                        />
-                    </Field>
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+            <PageHeader
+                kicker="Setup"
+                title="Google Map"
+                description="Maps API key and default pin location for storefront maps."
+                crumbs={setupCrumbs('Google', 'Map')}
+            />
+            <div className="row gutters-16 mb-4">
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Maps" value={on ? 'Enabled' : 'Disabled'} />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Latitude" value={location.google_map_latitude || '—'} />
+                </div>
+                <div className="col-md-4 mb-3">
+                    <SetupStat label="Longitude" value={location.google_map_longtitude || '—'} />
+                </div>
+            </div>
+            <div className="row gutters-16">
+                <div className="col-xl-7 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard
+                            title="Map settings"
+                            subtitle="Google Maps JavaScript / Places API key"
+                            badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                        >
+                            <Toggle label="Enable Google Map" checked={on} onChange={setOn} />
+                            <EnvInput
+                                label="Map API key"
+                                type="password"
+                                value={env.MAP_API_KEY}
+                                onChange={(v) => setEnv((f) => ({ ...f, MAP_API_KEY: v }))}
+                            />
+                            <div className="row gutters-16">
+                                <div className="col-md-6">
+                                    <Field label="Default latitude">
+                                        <input
+                                            className="form-control"
+                                            value={location.google_map_latitude ?? ''}
+                                            onChange={(e) => setLocation((l) => ({ ...l, google_map_latitude: e.target.value }))}
+                                            placeholder="23.8103"
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="col-md-6">
+                                    <Field label="Default longitude">
+                                        <input
+                                            className="form-control"
+                                            value={location.google_map_longtitude ?? ''}
+                                            onChange={(e) => setLocation((l) => ({ ...l, google_map_longtitude: e.target.value }))}
+                                            placeholder="90.4125"
+                                        />
+                                    </Field>
+                                </div>
+                            </div>
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-5 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Create a Maps API key in Google Cloud Console.',
+                            'Restrict it to your domain, then paste it here.',
+                            'Set default lat/lng so maps open near your store.',
+                        ]}
+                    />
+                </div>
+            </div>
         </div>
     );
 }
@@ -1231,15 +1714,39 @@ export function GoogleFirebasePage() {
 
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Google Firebase" description="Push notifications via Firebase." crumbs={setupCrumbs('Google', 'Firebase')} />
-            <Panel title="Firebase">
-                <form onSubmit={onSave}>
-                    <Toggle label="Enable Google Firebase" checked={on} onChange={setOn} />
-                    <button type="submit" className="btn btn-primary px-4 mt-3" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                </form>
-            </Panel>
+            <PageHeader
+                kicker="Setup"
+                title="Google Firebase"
+                description="Enable Firebase-powered push notifications for the storefront / app."
+                crumbs={setupCrumbs('Google', 'Firebase')}
+            />
+            <div className="row gutters-16">
+                <div className="col-xl-7 mb-3">
+                    <form onSubmit={onSave}>
+                        <ConfigCard
+                            title="Firebase"
+                            subtitle="Master switch for Firebase push features"
+                            badge={{ on, label: on ? 'Enabled' : 'Disabled' }}
+                        >
+                            <Toggle label="Enable Google Firebase" checked={on} onChange={setOn} />
+                            <p className="setup-config-note mb-0">
+                                Turn this on only after Firebase project credentials are configured in your environment /
+                                mobile app config. This toggle activates the feature flag used by the storefront.
+                            </p>
+                            <SaveBar saving={saving} />
+                        </ConfigCard>
+                    </form>
+                </div>
+                <div className="col-xl-5 mb-3">
+                    <HowItWorks
+                        steps={[
+                            'Create a Firebase project and download app credentials.',
+                            'Wire keys into your env / mobile config as documented.',
+                            'Enable this toggle to activate Firebase features in the shop.',
+                        ]}
+                    />
+                </div>
+            </div>
         </div>
     );
 }
