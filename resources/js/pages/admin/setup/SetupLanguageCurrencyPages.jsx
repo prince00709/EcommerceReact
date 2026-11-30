@@ -447,15 +447,19 @@ export function LanguagesPage() {
                             className="form-control"
                             value={form.name}
                             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                            placeholder="e.g. English"
+                            autoComplete="off"
                         />
                     </Field>
-                    <Field label="Code" required>
+                    <Field label="Code" required hint="ISO language code used in the storefront.">
                         <div className="lang-code-field">
                             <input
                                 className="form-control"
                                 value={form.code}
                                 onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
                                 disabled={editing?.code === 'en'}
+                                placeholder="e.g. en"
+                                autoComplete="off"
                             />
                             {form.code ? <LangFlag code={form.code} size={22} /> : null}
                         </div>
@@ -465,6 +469,8 @@ export function LanguagesPage() {
                             className="form-control"
                             value={form.app_lang_code}
                             onChange={(e) => setForm((f) => ({ ...f, app_lang_code: e.target.value }))}
+                            placeholder="e.g. en"
+                            autoComplete="off"
                         />
                     </Field>
                     {drawerActions({ saving, onCancel: closeDrawer })}

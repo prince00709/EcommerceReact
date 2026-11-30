@@ -129,24 +129,30 @@ Route::prefix('admin')->middleware(['app_language', 'auth:sanctum'])->group(func
         Route::post('shipping-config', [SetupApiController::class, 'shippingConfigUpdate']);
 
         Route::get('countries', [SetupShippingApiController::class, 'countriesIndex']);
+        Route::post('countries/bulk-status', [SetupShippingApiController::class, 'countriesBulkStatus']);
         Route::post('countries/{id}/status', [SetupShippingApiController::class, 'countryStatus']);
 
         Route::get('states', [SetupShippingApiController::class, 'statesIndex']);
         Route::post('states', [SetupShippingApiController::class, 'stateStore']);
         Route::put('states/{id}', [SetupShippingApiController::class, 'stateUpdate']);
         Route::delete('states/{id}', [SetupShippingApiController::class, 'stateDestroy']);
+        Route::post('states/bulk-status', [SetupShippingApiController::class, 'statesBulkStatus']);
         Route::post('states/{id}/status', [SetupShippingApiController::class, 'stateStatus']);
 
         Route::get('cities', [SetupShippingApiController::class, 'citiesIndex']);
         Route::post('cities', [SetupShippingApiController::class, 'cityStore']);
         Route::put('cities/{id}', [SetupShippingApiController::class, 'cityUpdate']);
         Route::delete('cities/{id}', [SetupShippingApiController::class, 'cityDestroy']);
+        Route::post('cities/bulk-status', [SetupShippingApiController::class, 'citiesBulkStatus']);
+        Route::post('cities/bulk-cost', [SetupShippingApiController::class, 'citiesBulkCost']);
         Route::post('cities/{id}/status', [SetupShippingApiController::class, 'cityStatus']);
 
         Route::get('areas', [SetupShippingApiController::class, 'areasIndex']);
         Route::post('areas', [SetupShippingApiController::class, 'areaStore']);
         Route::put('areas/{id}', [SetupShippingApiController::class, 'areaUpdate']);
         Route::delete('areas/{id}', [SetupShippingApiController::class, 'areaDestroy']);
+        Route::post('areas/bulk-status', [SetupShippingApiController::class, 'areasBulkStatus']);
+        Route::post('areas/bulk-cost', [SetupShippingApiController::class, 'areasBulkCost']);
         Route::post('areas/{id}/status', [SetupShippingApiController::class, 'areaStatus']);
 
         Route::get('divisions', [SetupShippingApiController::class, 'divisionsIndex']);
@@ -164,10 +170,13 @@ Route::prefix('admin')->middleware(['app_language', 'auth:sanctum'])->group(func
         Route::post('zones', [SetupShippingApiController::class, 'zoneStore']);
         Route::put('zones/{id}', [SetupShippingApiController::class, 'zoneUpdate']);
         Route::delete('zones/{id}', [SetupShippingApiController::class, 'zoneDestroy']);
+        Route::post('zones/{id}/status', [SetupShippingApiController::class, 'zoneStatus']);
 
         Route::get('carriers', [SetupShippingApiController::class, 'carriersIndex']);
         Route::post('carriers', [SetupShippingApiController::class, 'carrierStore']);
         Route::put('carriers/{id}', [SetupShippingApiController::class, 'carrierUpdate']);
         Route::delete('carriers/{id}', [SetupShippingApiController::class, 'carrierDestroy']);
+        Route::post('carriers/bulk-status', [SetupShippingApiController::class, 'carriersBulkStatus']);
+        Route::post('carriers/{id}/status', [SetupShippingApiController::class, 'carrierStatus']);
     });
 });

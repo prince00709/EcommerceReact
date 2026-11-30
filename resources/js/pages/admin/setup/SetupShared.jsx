@@ -24,15 +24,17 @@ export function SetupDrawer({ open, title, children, onClose, wide = false, foot
     );
 }
 
-export function Field({ label, required, children, hint }) {
+export function Field({ label, required, children, hint, className = '' }) {
     return (
-        <div className="staff-field">
-            <label className="staff-label">
-                {label}
-                {required && <span className="text-danger"> *</span>}
-            </label>
-            {children}
-            {hint && <div className="staff-hint">{hint}</div>}
+        <div className={`staff-field ${className}`.trim()}>
+            {label ? (
+                <label className="staff-label">
+                    {label}
+                    {required ? <span className="staff-req">*</span> : null}
+                </label>
+            ) : null}
+            <div className="staff-control">{children}</div>
+            {hint ? <div className="staff-hint">{hint}</div> : null}
         </div>
     );
 }
@@ -232,10 +234,10 @@ export function SearchableSelect({
     );
 }
 
-export function Toggle({ label, checked, onChange, hint, disabled }) {
+export function Toggle({ label, checked, onChange, hint, disabled, compact = false }) {
     const on = !!checked;
     return (
-        <div className="staff-field mb-2">
+        <div className={compact ? 'ship-loc-status' : 'staff-field mb-2'}>
             <label className={`setup-toggle${disabled ? ' is-disabled' : ''}`}>
                 <input
                     type="checkbox"
@@ -245,23 +247,26 @@ export function Toggle({ label, checked, onChange, hint, disabled }) {
                     onChange={(e) => onChange(e.target.checked)}
                 />
                 <span className="setup-toggle-track" aria-hidden="true" />
-                <span className="setup-toggle-label">{label}</span>
+                {label ? <span className="setup-toggle-label">{label}</span> : null}
             </label>
             {hint && <div className="staff-hint">{hint}</div>}
         </div>
     );
 }
 
-export function Panel({ title, action, children, className = '' }) {
+export function Panel({ title, hint, action, children, className = '', flush = false }) {
     return (
         <div className={`sys-panel ${className}`.trim()}>
-            {title && (
-                <div className="sys-panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <h3 className="mb-0">{title}</h3>
-                    {action}
+            {title ? (
+                <div className="sys-panel-head d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div className="sys-panel-head-copy">
+                        <h3 className="mb-0">{title}</h3>
+                        {hint ? <p className="sys-panel-hint mb-0 mt-1">{hint}</p> : null}
+                    </div>
+                    {action ? <div className="sys-panel-head-action">{action}</div> : null}
                 </div>
-            )}
-            {children}
+            ) : null}
+            <div className={`sys-panel-body${flush ? ' is-flush' : ''}`}>{children}</div>
         </div>
     );
 }
@@ -341,13 +346,34 @@ export function togglePayload(key, checked) {
 
 /** Parse list endpoints: accepts full API body `{ result, data, meta }` or a bare paginator. */
 export function parseListResponse(payload) {
-    const root =
-        payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'result')
-            ? payload
-            : { data: payload, meta: payload?.meta, message: payload?.message };
+    if (payload == null) return { rows: [], meta: null, extraMeta: null, message: undefined };
+
+    // Full axios body: { result, data: paginator|array }
+    let root = payload;
+    if (typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'result')) {
+        root = payload;
+    } else if (typeof payload === 'object' && Array.isArray(payload.data) && payload.current_page != null) {
+        // Bare Laravel paginator
+        root = { data: payload };
+    } else if (Array.isArray(payload)) {
+        return { rows: payload, meta: null, extraMeta: null, message: undefined };
+    } else {
+        root = { data: payload, meta: payload?.meta, message: payload?.message };
+    }
+
     const paginator = root.data;
-    const rows = Array.isArray(paginator?.data) ? paginator.data : Array.isArray(paginator) ? paginator : [];
-    const meta = paginator && typeof paginator === 'object' && !Array.isArray(paginator) ? paginator : null;
+    let rows = [];
+    if (Array.isArray(paginator?.data)) rows = paginator.data;
+    else if (Array.isArray(paginator)) rows = paginator;
+    else if (Array.isArray(paginator?.data?.data)) rows = paginator.data.data; // rare double wrap
+    else if (Array.isArray(root?.data?.data?.data)) rows = root.data.data.data;
+
+    const meta =
+        paginator && typeof paginator === 'object' && !Array.isArray(paginator)
+            ? paginator
+            : root.meta && typeof root.meta === 'object'
+              ? root.meta
+              : null;
     const extraMeta = root.meta ?? null;
     return { rows, meta, extraMeta, message: root.message };
 }
@@ -372,14 +398,10 @@ export const emptyPickupForm = { name: '', address: '', phone: '', pick_up_statu
 export const emptyStateForm = { name: '', country_id: '' };
 export const emptyCityForm = { name: '', cost: '', country_id: '', state_id: '' };
 export const emptyAreaForm = { name: '', cost: '', city_id: '' };
-export const emptyDivisionForm = { name: '' };
-export const emptyDistrictForm = { name: '', postal_code: '', division_id: '' };
-export const emptyZoneForm = {
-    name: '',
-    status: 1,
-    parent_zone_id: '',
-    advanced_payment: false,
-    division_ids: [],
-    area_ids: [],
+export const emptyCarrierForm = {
+    carrier_name: '',
+    transit_time: '',
+    logo: '',
+    free_shipping: false,
+    billing_type: 'weight_based',
 };
-export const emptyCarrierForm = { carrier_name: '', transit_time: '', free_shipping: false };

@@ -5,14 +5,13 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Api\Admin\Concerns\SetupApiHelpers;
 use App\Http\Controllers\Controller;
 use App\Models\AppTranslation;
+use App\Models\Country;
 use App\Models\Currency;
-use App\Models\Division;
 use App\Models\Language;
 use App\Models\PickupPoint;
 use App\Models\PickupPointTranslation;
 use App\Models\Tax;
 use App\Models\Translation;
-use App\Models\Zone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -1030,7 +1029,7 @@ class SetupApiController extends Controller
             return $res;
         }
 
-        return $this->ok($this->getBs(['shipping_type']));
+        return $this->ok($this->shippingPayload());
     }
 
     public function shippingMethodUpdate(Request $request)
@@ -1040,28 +1039,32 @@ class SetupApiController extends Controller
         }
 
         $data = $request->validate([
-            'shipping_type' => 'required|string|in:area_wise_shipping,product_wise_shipping,flat_rate,seller_wise_shipping,carrier_wise_shipping',
+            'shipping_type' => 'required|string|in:area_wise_shipping,product_wise_shipping,flat_rate,seller_wise_shipping,carrier_wise_shipping,zone_wise_shipping',
+            'shipping_scope' => 'required|string|in:international,single_country',
+            'shipping_country_id' => 'nullable|integer|exists:countries,id',
         ]);
 
-        if ($data['shipping_type'] === 'carrier_wise_shipping') {
-            $inactiveZoneIds = Zone::where('status', 0)->pluck('id')->toArray();
-            $hasInvalidDivisions = Division::where('status', 1)
-                ->where(function ($query) use ($inactiveZoneIds) {
-                    $query->whereNull('zone_id')
-                        ->orWhere('zone_id', 0)
-                        ->orWhereIn('zone_id', $inactiveZoneIds);
-                })
-                ->exists();
-
-            if ($hasInvalidDivisions) {
-                return $this->fail('Your active shipping divisions are assigned to inactive or undefined shipping zones. Please review your zone setup before enabling carrier-wise shipping.');
-            }
+        if ($data['shipping_scope'] === 'single_country' && empty($data['shipping_country_id'])) {
+            return $this->fail('Please select a country for particular-country shipping.');
         }
 
         $this->setBs('shipping_type', $data['shipping_type']);
+        $this->setBs('shipping_scope', $data['shipping_scope']);
+        $this->setBs(
+            'shipping_country_id',
+            $data['shipping_scope'] === 'single_country' ? (string) (int) $data['shipping_country_id'] : ''
+        );
+
+        if ($data['shipping_scope'] === 'single_country') {
+            Country::where('id', (int) $data['shipping_country_id'])->update(['status' => 1, 'deleted_at' => null]);
+        }
+
+        if (function_exists('refresh_business_settings_cache')) {
+            refresh_business_settings_cache();
+        }
         $this->clearCache();
 
-        return $this->ok($this->getBs(['shipping_type']), 'Shipping method updated');
+        return $this->ok($this->shippingPayload(), 'Shipping method updated');
     }
 
     public function shippingConfigShow(Request $request)
@@ -1070,7 +1073,10 @@ class SetupApiController extends Controller
             return $res;
         }
 
-        return $this->ok($this->getBs(['flat_rate_shipping_cost', 'shipping_cost_admin', 'has_state']));
+        return $this->ok(array_merge(
+            $this->getBs(['flat_rate_shipping_cost', 'shipping_cost_admin', 'has_state']),
+            $this->shippingPayload()
+        ));
     }
 
     public function shippingConfigUpdate(Request $request)
@@ -1092,6 +1098,40 @@ class SetupApiController extends Controller
         }
         $this->clearCache();
 
-        return $this->ok($this->getBs(['flat_rate_shipping_cost', 'shipping_cost_admin', 'has_state']), 'Shipping configuration updated');
+        return $this->ok(array_merge(
+            $this->getBs(['flat_rate_shipping_cost', 'shipping_cost_admin', 'has_state']),
+            $this->shippingPayload()
+        ), 'Shipping configuration updated');
+    }
+
+    protected function shippingPayload(): array
+    {
+        $bs = $this->getBs(['shipping_type', 'shipping_scope', 'shipping_country_id']);
+        $storedScope = $bs['shipping_scope'] ?? null;
+        $countryId = !empty($bs['shipping_country_id']) ? (int) $bs['shipping_country_id'] : null;
+
+        // Sensible default: one active country → particular-country mode
+        if ($storedScope === null || $storedScope === '') {
+            $active = Country::query()->where('status', 1)->orderBy('id')->get(['id', 'name', 'code', 'status']);
+            if ($active->count() === 1) {
+                $storedScope = 'single_country';
+                $countryId = (int) $active->first()->id;
+            } else {
+                $storedScope = 'international';
+            }
+        }
+
+        $scope = $storedScope === 'single_country' ? 'single_country' : 'international';
+        $country = $countryId
+            ? Country::query()->where('id', $countryId)->first(['id', 'name', 'code', 'status'])
+            : null;
+
+        return [
+            'shipping_type' => $bs['shipping_type'] ?? 'flat_rate',
+            'shipping_scope' => $scope,
+            'shipping_country_id' => $country?->id,
+            'shipping_country' => $country,
+            'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code', 'status']),
+        ];
     }
 }

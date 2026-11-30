@@ -107,8 +107,6 @@ const ShippingCountriesPage = lazy(() => import('../pages/admin/setup/SetupShipp
 const ShippingStatesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingStatesPage })));
 const ShippingCitiesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCitiesPage })));
 const ShippingAreasPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingAreasPage })));
-const ShippingDivisionsPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingDivisionsPage })));
-const ShippingDistrictsPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingDistrictsPage })));
 const ShippingZonesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingZonesPage })));
 const ShippingCarriersPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCarriersPage })));
 
@@ -215,8 +213,8 @@ export default function AppRouter() {
                         <Route path="setup/shipping/states" element={<ShippingStatesPage />} />
                         <Route path="setup/shipping/cities" element={<ShippingCitiesPage />} />
                         <Route path="setup/shipping/areas" element={<ShippingAreasPage />} />
-                        <Route path="setup/shipping/divisions" element={<ShippingDivisionsPage />} />
-                        <Route path="setup/shipping/districts" element={<ShippingDistrictsPage />} />
+                        <Route path="setup/shipping/divisions" element={<Navigate to="/admin/setup/shipping/method" replace />} />
+                        <Route path="setup/shipping/districts" element={<Navigate to="/admin/setup/shipping/method" replace />} />
                         <Route path="setup/shipping/zones" element={<ShippingZonesPage />} />
                         <Route path="setup/shipping/carriers" element={<ShippingCarriersPage />} />
                         {/* Every other sidenav item stays reachable */}

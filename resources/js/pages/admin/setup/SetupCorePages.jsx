@@ -2,6 +2,7 @@
 import { adminApi } from '../../../api/client';
 import PageHeader from '../../../components/PageHeader';
 import { PageLoader } from '../../../components/ui';
+import { useShippingSetup } from '../../../context/ShippingSetupContext';
 import { useConfirm } from '../../../ui/ConfirmContext';
 import { notify } from '../../../ui/notify';
 import {
@@ -579,13 +580,13 @@ export function PickupPointsPage() {
             <SetupDrawer open={drawerOpen} title={editing ? 'Edit pickup point' : 'Add pickup point'} onClose={closeDrawer}>
                 <form onSubmit={onSubmit}>
                     <Field label="Name" required>
-                        <input className="form-control" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+                        <input className="form-control" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Pickup point name" autoComplete="off" />
                     </Field>
                     <Field label="Address" required>
-                        <textarea className="form-control" rows={3} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} />
+                        <textarea className="form-control" rows={3} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} placeholder="Street, area, city…" />
                     </Field>
                     <Field label="Phone">
-                        <input className="form-control" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
+                        <input className="form-control" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} placeholder="Contact number" autoComplete="off" />
                     </Field>
                     <Field label="Assigned staff">
                         <SearchableSelect
@@ -599,7 +600,15 @@ export function PickupPointsPage() {
                             searchPlaceholder="Search staff…"
                         />
                     </Field>
-                    <Toggle label="Pickup enabled" checked={form.pick_up_status} onChange={(v) => setForm((f) => ({ ...f, pick_up_status: v }))} />
+                    <div className="cfg-switch-row">
+                        <div className="cfg-switch-meta">
+                            <div className="staff-label mb-0" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>
+                                Pickup enabled
+                            </div>
+                            <div className="staff-hint mb-0">Customers can choose this point at checkout.</div>
+                        </div>
+                        <Toggle label="" checked={form.pick_up_status} onChange={(v) => setForm((f) => ({ ...f, pick_up_status: v }))} />
+                    </div>
                     {drawerActions({ saving, onCancel: closeDrawer })}
                 </form>
             </SetupDrawer>
@@ -1790,22 +1799,34 @@ export function GoogleFirebasePage() {
 
 const SHIPPING_METHODS = [
     { value: 'area_wise_shipping', title: 'Area wise', hint: 'Rates per city / area' },
+    { value: 'zone_wise_shipping', title: 'Zone wise', hint: 'Build zones from cities/areas and set zone costs' },
     { value: 'product_wise_shipping', title: 'Product wise', hint: 'Each product carries shipping cost' },
     { value: 'flat_rate', title: 'Flat rate', hint: 'Single cost for all orders' },
     { value: 'seller_wise_shipping', title: 'Seller wise', hint: 'Shipping handled per seller' },
-    { value: 'carrier_wise_shipping', title: 'Carrier wise', hint: 'Third-party carriers and zones' },
+    { value: 'carrier_wise_shipping', title: 'Carrier wise', hint: 'Carrier rates; uses zones when zones exist' },
 ];
 
 export function ShippingMethodPage() {
+    const { refresh: refreshShipping } = useShippingSetup();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [selected, setSelected] = useState('flat_rate');
+    const [scope, setScope] = useState('international');
+    const [countryId, setCountryId] = useState('');
+    const [countries, setCountries] = useState([]);
 
     const load = useCallback(async () => {
         setLoading(true);
         try {
             const { data: res } = await adminApi.setupShippingMethod();
-            setSelected(res?.data?.shipping_type || 'flat_rate');
+            const d = res?.data || {};
+            setSelected(d.shipping_type || 'flat_rate');
+            setScope(d.shipping_scope === 'single_country' ? 'single_country' : 'international');
+            setCountryId(d.shipping_country_id ? String(d.shipping_country_id) : '');
+            const list = [...(d.countries || [])].sort((a, b) =>
+                String(a.name || '').localeCompare(String(b.name || ''))
+            );
+            setCountries(list);
         } catch (e) {
             notify.error(e);
         } finally {
@@ -1819,10 +1840,27 @@ export function ShippingMethodPage() {
 
     const onSave = async (e) => {
         e.preventDefault();
+        if (scope === 'single_country' && !countryId) {
+            notify.error('Select a country for particular-country shipping.');
+            return;
+        }
         setSaving(true);
         try {
-            const { data: res } = await adminApi.setupShippingMethodUpdate({ shipping_type: selected });
-            setSelected(res?.data?.shipping_type || selected);
+            const { data: res } = await adminApi.setupShippingMethodUpdate({
+                shipping_type: selected,
+                shipping_scope: scope,
+                shipping_country_id: scope === 'single_country' ? Number(countryId) : null,
+            });
+            const d = res?.data || {};
+            setSelected(d.shipping_type || selected);
+            setScope(d.shipping_scope === 'single_country' ? 'single_country' : 'international');
+            setCountryId(d.shipping_country_id ? String(d.shipping_country_id) : '');
+            if (Array.isArray(d.countries) && d.countries.length) {
+                setCountries(
+                    [...d.countries].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+                );
+            }
+            await refreshShipping();
             notify.success(msg(res, 'Shipping method updated.'));
         } catch (err) {
             notify.error(err);
@@ -1834,29 +1872,107 @@ export function ShippingMethodPage() {
     if (loading) return <PageLoader label="Loading shipping method…" />;
 
     return (
-        <div className="staff-page">
-            <PageHeader kicker="Setup" title="Shipping method" description="How delivery costs are calculated store-wide." crumbs={setupCrumbs('Shipping method')} />
+        <div className="staff-page ship-method-page">
+            <PageHeader
+                kicker="Setup"
+                title="Shipping method"
+                description="Choose coverage and cost method. Zone wise builds zones from cities/areas; Carrier wise can price by those zones."
+                crumbs={setupCrumbs('Shipping method')}
+            />
             <form onSubmit={onSave}>
-                <div className="row gutters-16 mb-4">
-                    {SHIPPING_METHODS.map((m) => (
-                        <div className="col-md-6 col-xl-4 mb-3" key={m.value}>
-                            <label className={`setup-radio-card${selected === m.value ? ' is-selected' : ''}`}>
-                                <input type="radio" name="shipping_type" value={m.value} checked={selected === m.value} onChange={() => setSelected(m.value)} />
-                                <span className="setup-radio-card-title">{m.title}</span>
-                                <span className="setup-radio-card-hint">{m.hint}</span>
+                <Panel title="Shipping coverage" hint="Controls which countries appear in States, Cities, and Areas.">
+                    <div className="row gutters-16 mb-1">
+                        <div className="col-md-6 mb-3">
+                            <label className={`setup-radio-card${scope === 'international' ? ' is-selected' : ''}`}>
+                                <input
+                                    type="radio"
+                                    name="shipping_scope"
+                                    value="international"
+                                    checked={scope === 'international'}
+                                    onChange={() => setScope('international')}
+                                />
+                                <span className="setup-radio-card-dot" aria-hidden="true" />
+                                <span className="setup-radio-card-body">
+                                    <span className="setup-radio-card-title">International</span>
+                                    <span className="setup-radio-card-hint">
+                                        Ship worldwide. Enable countries, then manage each country’s states, cities, and areas.
+                                    </span>
+                                </span>
                             </label>
                         </div>
-                    ))}
+                        <div className="col-md-6 mb-3">
+                            <label className={`setup-radio-card${scope === 'single_country' ? ' is-selected' : ''}`}>
+                                <input
+                                    type="radio"
+                                    name="shipping_scope"
+                                    value="single_country"
+                                    checked={scope === 'single_country'}
+                                    onChange={() => setScope('single_country')}
+                                />
+                                <span className="setup-radio-card-dot" aria-hidden="true" />
+                                <span className="setup-radio-card-body">
+                                    <span className="setup-radio-card-title">Particular country</span>
+                                    <span className="setup-radio-card-hint">
+                                        Ship inside one country only. States, cities, and areas show that country’s data.
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                    {scope === 'single_country' ? (
+                        <Field label="Country" required hint="Only this country’s states, cities, and areas will be used.">
+                            <SearchableSelect
+                                value={countryId}
+                                onChange={setCountryId}
+                                options={[
+                                    { value: '', label: 'Select country…' },
+                                    ...countries.map((c) => ({
+                                        value: String(c.id),
+                                        label: `${c.name}${c.code ? ` (${c.code})` : ''}`,
+                                    })),
+                                ]}
+                                placeholder="Select country…"
+                                searchPlaceholder="Search country…"
+                            />
+                        </Field>
+                    ) : null}
+                </Panel>
+
+                <Panel title="Cost calculation method" hint="How order shipping fees are calculated.">
+                    <div className="row gutters-16">
+                        {SHIPPING_METHODS.map((m) => (
+                            <div className="col-md-6 col-xl-4 mb-3" key={m.value}>
+                                <label className={`setup-radio-card${selected === m.value ? ' is-selected' : ''}`}>
+                                    <input
+                                        type="radio"
+                                        name="shipping_type"
+                                        value={m.value}
+                                        checked={selected === m.value}
+                                        onChange={() => setSelected(m.value)}
+                                    />
+                                    <span className="setup-radio-card-dot" aria-hidden="true" />
+                                    <span className="setup-radio-card-body">
+                                        <span className="setup-radio-card-title">{m.title}</span>
+                                        <span className="setup-radio-card-hint">{m.hint}</span>
+                                    </span>
+                                </label>
+                            </div>
+                        ))}
+                    </div>
+                </Panel>
+
+                <div className="cfg-save-bar">
+                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
+                        {saving ? 'Saving…' : 'Save shipping setup'}
+                    </button>
                 </div>
-                <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                    {saving ? 'Saving…' : 'Save method'}
-                </button>
             </form>
         </div>
     );
 }
 
 export function ShippingConfigPage() {
+    const { scope, country, shippingType, refresh: refreshShipping } = useShippingSetup();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState({ flat_rate_shipping_cost: '', shipping_cost_admin: '', has_state: false });
@@ -1892,7 +2008,7 @@ export function ShippingConfigPage() {
                 has_state: form.has_state ? 1 : 0,
             });
             notify.success(msg(res, 'Shipping configuration saved.'));
-            await load();
+            await Promise.all([load(), refreshShipping()]);
         } catch (err) {
             notify.error(err);
         } finally {
@@ -1902,35 +2018,63 @@ export function ShippingConfigPage() {
 
     if (loading) return <PageLoader label="Loading shipping config…" />;
 
+    const scopeLabel =
+        scope === 'single_country'
+            ? `Particular country${country?.name ? `: ${country.name}` : ''}`
+            : 'International';
+
     return (
         <div className="staff-page">
-            <PageHeader kicker="Setup" title="Shipping configuration" description="Flat rates and regional structure." crumbs={setupCrumbs('Shipping configuration')} />
-            <Panel title="Costs & regions">
+            <PageHeader
+                kicker="Setup"
+                title="Shipping configuration"
+                description={`Coverage: ${scopeLabel} · Method: ${String(shippingType || '').replace(/_/g, ' ')}`}
+                crumbs={setupCrumbs('Shipping configuration')}
+            />
+            <Panel title="Costs & regions" hint="Change coverage / method from Select Shipping Method.">
                 <form onSubmit={onSave}>
-                    <Field label="Flat rate shipping cost">
-                        <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            className="form-control"
-                            value={form.flat_rate_shipping_cost}
-                            onChange={(e) => setForm((f) => ({ ...f, flat_rate_shipping_cost: e.target.value }))}
-                        />
-                    </Field>
-                    <Field label="Shipping cost (admin)">
-                        <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            className="form-control"
-                            value={form.shipping_cost_admin}
-                            onChange={(e) => setForm((f) => ({ ...f, shipping_cost_admin: e.target.value }))}
-                        />
-                    </Field>
-                    <Toggle label="Use states in address (has_state)" checked={form.has_state} onChange={(v) => setForm((f) => ({ ...f, has_state: v }))} />
-                    <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
+                    <div className="row gutters-16">
+                        <div className="col-md-6">
+                            <Field label="Flat rate shipping cost" hint="Used when flat rate method is active.">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    className="form-control"
+                                    value={form.flat_rate_shipping_cost}
+                                    onChange={(e) => setForm((f) => ({ ...f, flat_rate_shipping_cost: e.target.value }))}
+                                    placeholder="0.00"
+                                />
+                            </Field>
+                        </div>
+                        <div className="col-md-6">
+                            <Field label="Shipping cost (admin)" hint="Fallback / admin-side shipping amount.">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    className="form-control"
+                                    value={form.shipping_cost_admin}
+                                    onChange={(e) => setForm((f) => ({ ...f, shipping_cost_admin: e.target.value }))}
+                                    placeholder="0.00"
+                                />
+                            </Field>
+                        </div>
+                    </div>
+                    <div className="cfg-switch-row">
+                        <div className="cfg-switch-meta">
+                            <div className="staff-label mb-0" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>
+                                Use states in address
+                            </div>
+                            <div className="staff-hint mb-0">Enable state / province fields in checkout address forms.</div>
+                        </div>
+                        <Toggle label="" checked={form.has_state} onChange={(v) => setForm((f) => ({ ...f, has_state: v }))} />
+                    </div>
+                    <div className="cfg-save-bar">
+                        <button type="submit" className="btn btn-primary px-4" disabled={saving}>
+                            {saving ? 'Saving…' : 'Save configuration'}
+                        </button>
+                    </div>
                 </form>
             </Panel>
         </div>

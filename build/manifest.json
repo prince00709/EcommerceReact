@@ -1,0 +1,250 @@
+{
+  "_PageHeader-CaEsIFeR.js": {
+    "file": "assets/PageHeader-CaEsIFeR.js",
+    "name": "PageHeader",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "_SetupShared-Dax5SdtA.js": {
+    "file": "assets/SetupShared-Dax5SdtA.js",
+    "name": "SetupShared",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/app.jsx": {
+    "file": "assets/app-BkNQkiJY.js",
+    "name": "app",
+    "src": "resources/js/app.jsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/pages/storefront/HomePage.jsx",
+      "resources/js/pages/storefront/ProductPage.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CatalogPages.jsx",
+      "resources/js/pages/storefront/CartCheckoutPages.jsx",
+      "resources/js/pages/storefront/CartCheckoutPages.jsx",
+      "resources/js/pages/storefront/CartCheckoutPages.jsx",
+      "resources/js/pages/auth/AuthPages.jsx",
+      "resources/js/pages/auth/AuthPages.jsx",
+      "resources/js/pages/auth/AuthPages.jsx",
+      "resources/js/pages/auth/AuthPages.jsx",
+      "resources/js/pages/auth/AuthPages.jsx",
+      "resources/js/pages/auth/AuthPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/customer/CustomerPages.jsx",
+      "resources/js/pages/seller/SellerPages.jsx",
+      "resources/js/pages/seller/SellerPages.jsx",
+      "resources/js/pages/seller/SellerPages.jsx",
+      "resources/js/pages/seller/SellerPages.jsx",
+      "resources/js/pages/seller/SellerPages.jsx",
+      "resources/js/pages/admin/AdminDashboard.jsx",
+      "resources/js/pages/admin/AdminProfilePage.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/AdminPages.jsx",
+      "resources/js/pages/admin/SystemPages.jsx",
+      "resources/js/pages/admin/SystemPages.jsx",
+      "resources/js/pages/admin/StaffPages.jsx",
+      "resources/js/pages/admin/StaffPages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupCorePages.jsx",
+      "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+      "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+      "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+      "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+      "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+      "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+      "resources/js/pages/addons/AddonPages.jsx"
+    ],
+    "css": [
+      "assets/app-4Uv8dMAm.css"
+    ]
+  },
+  "resources/js/pages/addons/AddonPages.jsx": {
+    "file": "assets/AddonPages-CGm068ov.js",
+    "name": "AddonPages",
+    "src": "resources/js/pages/addons/AddonPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/admin/AdminDashboard.jsx": {
+    "file": "assets/AdminDashboard-DF8_a-CJ.js",
+    "name": "AdminDashboard",
+    "src": "resources/js/pages/admin/AdminDashboard.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_PageHeader-CaEsIFeR.js"
+    ]
+  },
+  "resources/js/pages/admin/AdminPages.jsx": {
+    "file": "assets/AdminPages-CP8zh-mw.js",
+    "name": "AdminPages",
+    "src": "resources/js/pages/admin/AdminPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_SetupShared-Dax5SdtA.js"
+    ]
+  },
+  "resources/js/pages/admin/AdminProfilePage.jsx": {
+    "file": "assets/AdminProfilePage-DuKGZSdE.js",
+    "name": "AdminProfilePage",
+    "src": "resources/js/pages/admin/AdminProfilePage.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_PageHeader-CaEsIFeR.js"
+    ]
+  },
+  "resources/js/pages/admin/StaffPages.jsx": {
+    "file": "assets/StaffPages-BRuWl9sl.js",
+    "name": "StaffPages",
+    "src": "resources/js/pages/admin/StaffPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_PageHeader-CaEsIFeR.js",
+      "_SetupShared-Dax5SdtA.js"
+    ]
+  },
+  "resources/js/pages/admin/SystemPages.jsx": {
+    "file": "assets/SystemPages-DIqvFNdb.js",
+    "name": "SystemPages",
+    "src": "resources/js/pages/admin/SystemPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_PageHeader-CaEsIFeR.js"
+    ]
+  },
+  "resources/js/pages/admin/setup/SetupCorePages.jsx": {
+    "file": "assets/SetupCorePages-DCViWx9z.js",
+    "name": "SetupCorePages",
+    "src": "resources/js/pages/admin/setup/SetupCorePages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_PageHeader-CaEsIFeR.js",
+      "_SetupShared-Dax5SdtA.js"
+    ]
+  },
+  "resources/js/pages/admin/setup/SetupShippingPages.jsx": {
+    "file": "assets/SetupShippingPages-DRsgG43z.js",
+    "name": "SetupShippingPages",
+    "src": "resources/js/pages/admin/setup/SetupShippingPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_PageHeader-CaEsIFeR.js",
+      "_SetupShared-Dax5SdtA.js"
+    ]
+  },
+  "resources/js/pages/auth/AuthPages.jsx": {
+    "file": "assets/AuthPages-CK_ZT6dj.js",
+    "name": "AuthPages",
+    "src": "resources/js/pages/auth/AuthPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/customer/CustomerPages.jsx": {
+    "file": "assets/CustomerPages-CJ_kMkXi.js",
+    "name": "CustomerPages",
+    "src": "resources/js/pages/customer/CustomerPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/seller/SellerPages.jsx": {
+    "file": "assets/SellerPages-C27fydeC.js",
+    "name": "SellerPages",
+    "src": "resources/js/pages/seller/SellerPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/storefront/CartCheckoutPages.jsx": {
+    "file": "assets/CartCheckoutPages-BAOa6Y2O.js",
+    "name": "CartCheckoutPages",
+    "src": "resources/js/pages/storefront/CartCheckoutPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/storefront/CatalogPages.jsx": {
+    "file": "assets/CatalogPages-DHWgZtgT.js",
+    "name": "CatalogPages",
+    "src": "resources/js/pages/storefront/CatalogPages.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/storefront/HomePage.jsx": {
+    "file": "assets/HomePage-CcT8I2CY.js",
+    "name": "HomePage",
+    "src": "resources/js/pages/storefront/HomePage.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/pages/storefront/ProductPage.jsx": {
+    "file": "assets/ProductPage-BIzTmjpg.js",
+    "name": "ProductPage",
+    "src": "resources/js/pages/storefront/ProductPage.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  }
+}

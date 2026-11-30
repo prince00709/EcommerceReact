@@ -31,7 +31,7 @@ class SetupShippingApiController extends SetupApiController
         if ($search = $request->query('search')) {
             $q->where('name', 'like', "%{$search}%");
         }
-        $items = $q->orderByDesc('status')->paginate((int) $request->query('per_page', 15));
+        $items = $q->orderByDesc('status')->orderBy('name')->paginate((int) $request->query('per_page', 15));
 
         return $this->ok($items);
     }
@@ -56,21 +56,60 @@ class SetupShippingApiController extends SetupApiController
         $country->save();
 
         if (!$country->status) {
-            if (get_setting('has_state') == 1) {
-                foreach ($country->states as $state) {
-                    $state->status = 0;
-                    $state->save();
-                    foreach ($state->cities as $city) {
-                        $city->status = 0;
-                        $city->save();
-                        foreach ($city->areas as $area) {
-                            $area->status = 0;
-                            $area->save();
-                        }
-                    }
+            $this->deactivateCountryChildren($country);
+        }
+
+        return $this->ok($country, 'Country updated');
+    }
+
+    public function countriesBulkStatus(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'status' => 'required|boolean',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+        ]);
+
+        $status = (int) $data['status'];
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = Country::query();
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
                 }
-            } else {
-                foreach ($country->cities as $city) {
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $countries = Country::whereIn('id', $ids)->get();
+        foreach ($countries as $country) {
+            $country->status = $status;
+            $country->save();
+            if (!$status) {
+                $this->deactivateCountryChildren($country);
+            }
+        }
+
+        return $this->ok(['updated' => $countries->count(), 'scope' => $scope], 'Countries status updated');
+    }
+
+    protected function deactivateCountryChildren(Country $country): void
+    {
+        if (get_setting('has_state') == 1) {
+            foreach ($country->states as $state) {
+                $state->status = 0;
+                $state->save();
+                foreach ($state->cities as $city) {
                     $city->status = 0;
                     $city->save();
                     foreach ($city->areas as $area) {
@@ -79,9 +118,32 @@ class SetupShippingApiController extends SetupApiController
                     }
                 }
             }
+        } else {
+            foreach ($country->cities as $city) {
+                $city->status = 0;
+                $city->save();
+                foreach ($city->areas as $area) {
+                    $area->status = 0;
+                    $area->save();
+                }
+            }
+        }
+    }
+
+    protected function resolveBulkIds(string $scope, array $ids, callable $allIdsResolver): array
+    {
+        if ($scope === 'all') {
+            $resolved = $allIdsResolver();
+
+            return array_values(array_unique(array_map('intval', $resolved)));
         }
 
-        return $this->ok($country, 'Country updated');
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (count($ids) === 0) {
+            abort(422, 'Select at least one record.');
+        }
+
+        return $ids;
     }
 
     public function statesIndex(Request $request)
@@ -90,14 +152,19 @@ class SetupShippingApiController extends SetupApiController
             return $res;
         }
 
-        $q = State::whereHas('country', fn ($cq) => $cq->where('status', 1));
+        $q = State::query();
+        $countryId = $request->query('country_id');
+        if ($countryId) {
+            // Admin location manager: always show the selected country's states
+            $q->where('country_id', $countryId);
+        } else {
+            // International "all": prefer active countries, but never hide orphans of active ones
+            $q->whereHas('country');
+        }
         if ($request->query('search')) {
             $q->where('name', 'like', '%'.$request->query('search').'%');
         }
-        if ($request->query('country_id')) {
-            $q->where('country_id', $request->query('country_id'));
-        }
-        $items = $q->orderByDesc('created_at')->paginate((int) $request->query('per_page', 15));
+        $items = $q->with('country')->orderBy('name')->paginate((int) $request->query('per_page', 15));
 
         return $this->ok($items);
     }
@@ -113,9 +180,14 @@ class SetupShippingApiController extends SetupApiController
             'country_id' => 'required|integer|exists:countries,id',
         ]);
 
-        $state = State::create($data);
+        $state = new State();
+        $state->forceFill([
+            'name' => $data['name'],
+            'country_id' => $data['country_id'],
+            'status' => 1,
+        ])->save();
 
-        return $this->ok($state, 'State created', 201);
+        return $this->ok($state->load('country'), 'State created', 201);
     }
 
     public function stateUpdate(Request $request, $id)
@@ -129,9 +201,9 @@ class SetupShippingApiController extends SetupApiController
             'name' => 'required|string|max:255',
             'country_id' => 'required|integer|exists:countries,id',
         ]);
-        $state->fill($data)->save();
+        $state->forceFill($data)->save();
 
-        return $this->ok($state, 'State updated');
+        return $this->ok($state->load('country'), 'State updated');
     }
 
     public function stateDestroy(Request $request, $id)
@@ -170,23 +242,77 @@ class SetupShippingApiController extends SetupApiController
         return $this->ok($state, 'State status updated');
     }
 
+    public function statesBulkStatus(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'status' => 'required|boolean',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+            'country_id' => 'nullable|integer',
+        ]);
+
+        $status = (int) $data['status'];
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = State::query();
+                if (!empty($data['country_id'])) {
+                    $q->where('country_id', $data['country_id']);
+                }
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
+                }
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $states = State::whereIn('id', $ids)->get();
+        foreach ($states as $state) {
+            $state->status = $status;
+            $state->save();
+            if (!$status) {
+                foreach ($state->cities as $city) {
+                    $city->status = 0;
+                    $city->save();
+                    foreach ($city->areas as $area) {
+                        $area->status = 0;
+                        $area->save();
+                    }
+                }
+            }
+        }
+
+        return $this->ok(['updated' => $states->count(), 'scope' => $scope], 'States status updated');
+    }
+
     public function citiesIndex(Request $request)
     {
         if ($res = $this->assertAdmin($request)) {
             return $res;
         }
 
-        $q = City::whereHas('country', fn ($cq) => $cq->where('status', 1));
+        $q = City::query();
+        if ($request->query('country_id')) {
+            $q->where('country_id', $request->query('country_id'));
+        } else {
+            $q->whereHas('country');
+        }
         if ($request->query('search')) {
             $q->where('name', 'like', '%'.$request->query('search').'%');
         }
         if ($request->query('state_id')) {
             $q->where('state_id', $request->query('state_id'));
         }
-        if ($request->query('country_id')) {
-            $q->where('country_id', $request->query('country_id'));
-        }
-        $items = $q->orderByDesc('created_at')->paginate((int) $request->query('per_page', 15));
+        $items = $q->with(['country', 'state'])->orderBy('name')->paginate((int) $request->query('per_page', 15));
 
         return $this->ok($items);
     }
@@ -207,7 +333,7 @@ class SetupShippingApiController extends SetupApiController
         $city = new City();
         $city->name = $data['name'];
         $city->cost = $data['cost'] ?? 0;
-        $city->status = 0;
+        $city->status = 1;
         $city->state_id = $data['state_id'] ?? null;
         if (!empty($data['country_id'])) {
             $city->country_id = $data['country_id'];
@@ -218,7 +344,7 @@ class SetupShippingApiController extends SetupApiController
         }
         $city->save();
 
-        return $this->ok($city, 'City created', 201);
+        return $this->ok($city->load(['country', 'state']), 'City created', 201);
     }
 
     public function cityUpdate(Request $request, $id)
@@ -297,13 +423,61 @@ class SetupShippingApiController extends SetupApiController
         return $this->ok($city, 'City status updated');
     }
 
+    public function citiesBulkStatus(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'status' => 'required|boolean',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+            'country_id' => 'nullable|integer',
+        ]);
+
+        $status = (int) $data['status'];
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = City::query();
+                if (!empty($data['country_id'])) {
+                    $q->where('country_id', $data['country_id']);
+                }
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
+                }
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $cities = City::whereIn('id', $ids)->get();
+        foreach ($cities as $city) {
+            $city->status = $status;
+            $city->save();
+            if (!$status) {
+                foreach ($city->areas as $area) {
+                    $area->status = 0;
+                    $area->save();
+                }
+            }
+        }
+
+        return $this->ok(['updated' => $cities->count(), 'scope' => $scope], 'Cities status updated');
+    }
+
     public function areasIndex(Request $request)
     {
         if ($res = $this->assertAdmin($request)) {
             return $res;
         }
 
-        $q = Area::whereHas('city', fn ($cq) => $cq->where('status', 1));
+        $q = Area::query()->whereNotNull('city_id');
         if ($request->query('search')) {
             $q->where('name', 'like', '%'.$request->query('search').'%');
         }
@@ -311,13 +485,20 @@ class SetupShippingApiController extends SetupApiController
             $q->where('city_id', $request->query('city_id'));
         }
         if ($request->query('state_id')) {
-            $q->whereHas('city', fn ($cq) => $cq->where('state_id', $request->query('state_id')));
+            $q->where(function ($qq) use ($request) {
+                $qq->where('state_id', $request->query('state_id'))
+                    ->orWhereHas('city', fn ($cq) => $cq->where('state_id', $request->query('state_id')));
+            });
         }
         if ($request->query('country_id')) {
-            $q->whereHas('city.country', fn ($cq) => $cq->where('id', $request->query('country_id')));
+            $countryId = $request->query('country_id');
+            $q->where(function ($qq) use ($countryId) {
+                $qq->where('country_id', $countryId)
+                    ->orWhereHas('city', fn ($cq) => $cq->where('country_id', $countryId));
+            });
         }
 
-        $items = $q->orderByDesc('created_at')->paginate((int) $request->query('per_page', 15));
+        $items = $q->with(['city.country', 'city.state'])->orderBy('name')->paginate((int) $request->query('per_page', 15));
 
         return $this->ok($items);
     }
@@ -334,14 +515,19 @@ class SetupShippingApiController extends SetupApiController
             'city_id' => 'required|integer|exists:cities,id',
         ]);
 
-        $area = Area::create([
+        $city = City::findOrFail($data['city_id']);
+        $area = new Area();
+        $area->forceFill([
             'name' => $data['name'],
             'cost' => $data['cost'] ?? 0,
-            'status' => 0,
-            'city_id' => $data['city_id'],
-        ]);
+            'status' => 1,
+            'city_id' => $city->id,
+            'state_id' => $city->state_id,
+            'country_id' => $city->country_id,
+            'district_id' => null,
+        ])->save();
 
-        return $this->ok($area, 'Area created', 201);
+        return $this->ok($area->load('city'), 'Area created', 201);
     }
 
     public function areaUpdate(Request $request, $id)
@@ -358,11 +544,14 @@ class SetupShippingApiController extends SetupApiController
             'lang' => 'nullable|string|max:10',
         ]);
 
+        $city = City::findOrFail($data['city_id']);
         $lang = $data['lang'] ?? env('DEFAULT_LANGUAGE', 'en');
         if ($lang === env('DEFAULT_LANGUAGE', 'en')) {
             $area->name = $data['name'];
         }
-        $area->city_id = $data['city_id'];
+        $area->city_id = $city->id;
+        $area->state_id = $city->state_id;
+        $area->country_id = $city->country_id;
         if (array_key_exists('cost', $data)) {
             $area->cost = $data['cost'];
         }
@@ -373,7 +562,7 @@ class SetupShippingApiController extends SetupApiController
             ['name' => $data['name']]
         );
 
-        return $this->ok($area, 'Area updated');
+        return $this->ok($area->load('city'), 'Area updated');
     }
 
     public function areaDestroy(Request $request, $id)
@@ -401,6 +590,44 @@ class SetupShippingApiController extends SetupApiController
         $area->save();
 
         return $this->ok($area, 'Area status updated');
+    }
+
+    public function areasBulkStatus(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'status' => 'required|boolean',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+            'country_id' => 'nullable|integer',
+        ]);
+
+        $status = (int) $data['status'];
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = Area::query()->whereNotNull('city_id');
+                if (!empty($data['country_id'])) {
+                    $q->where('country_id', $data['country_id']);
+                }
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
+                }
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $updated = Area::whereIn('id', $ids)->update(['status' => $status]);
+
+        return $this->ok(['updated' => $updated, 'scope' => $scope], 'Areas status updated');
     }
 
     public function divisionsIndex(Request $request)
@@ -566,9 +793,11 @@ class SetupShippingApiController extends SetupApiController
             return $res;
         }
 
-        $items = Zone::with(['parentZone', 'divisions', 'areas.city'])
-            ->latest()
-            ->paginate((int) $request->query('per_page', 15));
+        $q = Zone::query()->with(['areas.city', 'cities']);
+        if ($request->query('search')) {
+            $q->where('name', 'like', '%'.$request->query('search').'%');
+        }
+        $items = $q->orderBy('name')->paginate((int) $request->query('per_page', 15));
 
         return $this->ok($items);
     }
@@ -581,38 +810,25 @@ class SetupShippingApiController extends SetupApiController
 
         $data = $request->validate([
             'name' => 'required|string|max:255',
+            'cost' => 'nullable|numeric|min:0',
             'status' => 'nullable|integer|in:0,1',
-            'parent_zone_id' => 'nullable|integer|exists:zones,id',
-            'advanced_payment' => 'nullable|boolean',
-            'division_ids' => 'nullable|array',
-            'division_ids.*' => 'integer|exists:divisions,id',
+            'city_ids' => 'nullable|array',
+            'city_ids.*' => 'integer|exists:cities,id',
             'area_ids' => 'nullable|array',
             'area_ids.*' => 'integer|exists:areas,id',
         ]);
 
-        $zoneData = [
+        $zone = Zone::create([
             'name' => $data['name'],
+            'cost' => $data['cost'] ?? 0,
             'status' => $data['status'] ?? 1,
-            'parent_zone_id' => $data['parent_zone_id'] ?? null,
-            'advanced_payment' => !empty($data['advanced_payment']) ? 1 : 0,
-        ];
+            'parent_zone_id' => null,
+            'advanced_payment' => 0,
+        ]);
 
-        if (empty($data['parent_zone_id'])) {
-            $zoneData['parent_zone_id'] = null;
-            $zone = Zone::create($zoneData);
-            if (!empty($data['division_ids'])) {
-                foreach ($data['division_ids'] as $divisionId) {
-                    Division::where('id', $divisionId)->update(['zone_id' => $zone->id]);
-                }
-            }
-        } else {
-            $zone = Zone::create($zoneData);
-            if (!empty($data['area_ids'])) {
-                $zone->areas()->sync($data['area_ids']);
-            }
-        }
+        $this->syncZoneLocations($zone, $data['city_ids'] ?? [], $data['area_ids'] ?? []);
 
-        return $this->ok($zone->load(['divisions', 'areas']), 'Zone created', 201);
+        return $this->ok($zone->load(['areas.city', 'cities']), 'Zone created', 201);
     }
 
     public function zoneUpdate(Request $request, $id)
@@ -624,36 +840,23 @@ class SetupShippingApiController extends SetupApiController
         $zone = Zone::findOrFail($id);
         $data = $request->validate([
             'name' => 'required|string|max:255',
+            'cost' => 'nullable|numeric|min:0',
             'status' => 'nullable|integer|in:0,1',
-            'parent_zone_id' => 'nullable|integer|exists:zones,id',
-            'advanced_payment' => 'nullable|boolean',
-            'division_ids' => 'nullable|array',
-            'division_ids.*' => 'integer|exists:divisions,id',
+            'city_ids' => 'nullable|array',
+            'city_ids.*' => 'integer|exists:cities,id',
             'area_ids' => 'nullable|array',
             'area_ids.*' => 'integer|exists:areas,id',
         ]);
 
         $zone->update([
             'name' => $data['name'],
+            'cost' => array_key_exists('cost', $data) ? ($data['cost'] ?? 0) : $zone->cost,
             'status' => $data['status'] ?? $zone->status,
-            'parent_zone_id' => $data['parent_zone_id'] ?? null,
-            'advanced_payment' => array_key_exists('advanced_payment', $data) ? (int) (bool) $data['advanced_payment'] : $zone->advanced_payment,
         ]);
 
-        if (!empty($data['parent_zone_id'])) {
-            Division::where('zone_id', $zone->id)->update(['zone_id' => null]);
-            $zone->areas()->sync($data['area_ids'] ?? []);
-        } else {
-            $zone->areas()->sync([]);
-            Division::where('zone_id', $zone->id)->update(['zone_id' => null]);
-            if (!empty($data['division_ids'])) {
-                foreach ($data['division_ids'] as $divisionId) {
-                    Division::where('id', $divisionId)->update(['zone_id' => $zone->id]);
-                }
-            }
-        }
+        $this->syncZoneLocations($zone, $data['city_ids'] ?? [], $data['area_ids'] ?? []);
 
-        return $this->ok($zone->fresh(['divisions', 'areas']), 'Zone updated');
+        return $this->ok($zone->fresh(['areas.city', 'cities']), 'Zone updated');
     }
 
     public function zoneDestroy(Request $request, $id)
@@ -663,13 +866,52 @@ class SetupShippingApiController extends SetupApiController
         }
 
         $zone = Zone::findOrFail($id);
-        Country::where('zone_id', $zone->id)->update(['zone_id' => 0]);
-        Division::where('zone_id', $zone->id)->update(['zone_id' => null]);
+        if ($this->tableHasColumn('countries', 'zone_id')) {
+            Country::where('zone_id', $zone->id)->update(['zone_id' => 0]);
+        }
+        if ($this->tableHasColumn('divisions', 'zone_id')) {
+            Division::where('zone_id', $zone->id)->update(['zone_id' => null]);
+        }
         $zone->areas()->detach();
+        if (method_exists($zone, 'cities')) {
+            $zone->cities()->detach();
+        }
         $zone->subZones()->delete();
         $zone->delete();
 
         return $this->ok(null, 'Zone deleted');
+    }
+
+    public function zoneStatus(Request $request, $id)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate(['status' => 'required|boolean']);
+        $zone = Zone::findOrFail($id);
+        $zone->status = (int) $data['status'];
+        $zone->save();
+
+        return $this->ok($zone, 'Zone status updated');
+    }
+
+    protected function syncZoneLocations(Zone $zone, array $cityIds, array $areaIds): void
+    {
+        $cityIds = array_values(array_unique(array_map('intval', $cityIds)));
+        $areaIds = array_values(array_unique(array_map('intval', $areaIds)));
+
+        if (method_exists($zone, 'cities')) {
+            $zone->cities()->sync($cityIds);
+        }
+
+        // When cities are selected, also include all their areas unless already chosen.
+        if (count($cityIds)) {
+            $fromCities = Area::whereIn('city_id', $cityIds)->pluck('id')->all();
+            $areaIds = array_values(array_unique(array_merge($areaIds, $fromCities)));
+        }
+
+        $zone->areas()->sync($areaIds);
     }
 
     public function carriersIndex(Request $request)
@@ -680,12 +922,31 @@ class SetupShippingApiController extends SetupApiController
 
         $carriers = Carrier::with(['carrier_ranges', 'carrier_range_prices'])
             ->paginate((int) $request->query('per_page', 15));
-        $zones = Zone::all();
+
+        $shippingType = get_setting('shipping_type') ?: 'flat_rate';
+        // Zones for carrier pricing only when method is carrier-wise
+        $zones = collect();
+        if ($shippingType === 'carrier_wise_shipping') {
+            $zones = Zone::query()
+                ->where('status', 1)
+                ->withCount(['areas', 'cities'])
+                ->orderBy('name')
+                ->get()
+                ->filter(function ($zone) {
+                    return ((int) ($zone->areas_count ?? 0) + (int) ($zone->cities_count ?? 0)) > 0;
+                })
+                ->values();
+        }
 
         return response()->json([
             'result' => true,
             'data' => $carriers,
-            'meta' => ['zones' => $zones],
+            'meta' => [
+                'zones' => $zones,
+                'shipping_type' => $shippingType,
+                'has_zones' => $zones->count() > 0,
+                'zone_pricing' => $shippingType === 'carrier_wise_shipping' && $zones->count() > 0,
+            ],
         ]);
     }
 
@@ -711,7 +972,8 @@ class SetupShippingApiController extends SetupApiController
         $delimiter2 = $request->input('delimiter2', []);
         $zones = $request->input('zones', []);
         $carrierPrice = $request->input('carrier_price', []);
-        $billingType = $request->input('billing_type', 'weight');
+        $basePrices = $request->input('base_price', []);
+        $billingType = $request->input('billing_type', 'weight_based');
 
         if (!is_array($delimiter1) || count($delimiter1) === 0) {
             return;
@@ -725,16 +987,100 @@ class SetupShippingApiController extends SetupApiController
                 'delimiter2' => $delimiter2[$i] ?? $delimiter1[$i],
             ]);
 
-            foreach ($zones as $zoneId) {
-                $price = $carrierPrice[$zoneId][$i] ?? ($carrierPrice[$zoneId] ?? 0);
+            if (is_array($zones) && count($zones) > 0) {
+                foreach ($zones as $zoneId) {
+                    $price = $carrierPrice[$zoneId][$i] ?? ($carrierPrice[$zoneId] ?? 0);
+                    CarrierRangePrice::create([
+                        'carrier_id' => $carrier->id,
+                        'carrier_range_id' => $carrier_range->id,
+                        'zone_id' => $zoneId,
+                        'price' => $price,
+                    ]);
+                }
+            } else {
+                // Carrier-only pricing (no zones)
                 CarrierRangePrice::create([
                     'carrier_id' => $carrier->id,
                     'carrier_range_id' => $carrier_range->id,
-                    'zone_id' => $zoneId,
-                    'price' => $price,
+                    'zone_id' => null,
+                    'price' => is_array($basePrices) ? ($basePrices[$i] ?? 0) : ($basePrices ?: 0),
                 ]);
             }
         }
+    }
+
+    public function citiesBulkCost(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'cost' => 'required|numeric|min:0',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+            'country_id' => 'nullable|integer',
+        ]);
+
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = City::query();
+                if (!empty($data['country_id'])) {
+                    $q->where('country_id', $data['country_id']);
+                }
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
+                }
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $updated = City::whereIn('id', $ids)->update(['cost' => $data['cost']]);
+
+        return $this->ok(['updated' => $updated, 'scope' => $scope], 'Cities cost updated');
+    }
+
+    public function areasBulkCost(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'cost' => 'required|numeric|min:0',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+            'country_id' => 'nullable|integer',
+        ]);
+
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = Area::query()->whereNotNull('city_id');
+                if (!empty($data['country_id'])) {
+                    $q->where('country_id', $data['country_id']);
+                }
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
+                }
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $updated = Area::whereIn('id', $ids)->update(['cost' => $data['cost']]);
+
+        return $this->ok(['updated' => $updated, 'scope' => $scope], 'Areas cost updated');
     }
 
     public function carrierStore(Request $request)
@@ -817,5 +1163,59 @@ class SetupShippingApiController extends SetupApiController
         $carrier->delete();
 
         return $this->ok(null, 'Carrier deleted');
+    }
+
+    public function carrierStatus(Request $request, $id)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate(['status' => 'required|boolean']);
+        $carrier = Carrier::findOrFail($id);
+        if ($this->tableHasColumn('carriers', 'status')) {
+            $carrier->status = (int) $data['status'];
+            $carrier->save();
+        }
+
+        return $this->ok($carrier, 'Carrier status updated');
+    }
+
+    public function carriersBulkStatus(Request $request)
+    {
+        if ($res = $this->assertAdmin($request)) {
+            return $res;
+        }
+
+        $data = $request->validate([
+            'status' => 'required|boolean',
+            'scope' => 'nullable|string|in:page,all',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+            'search' => 'nullable|string|max:255',
+        ]);
+
+        if (!$this->tableHasColumn('carriers', 'status')) {
+            return $this->fail('Carrier status column not available.', 422);
+        }
+
+        $status = (int) $data['status'];
+        $scope = $data['scope'] ?? 'page';
+        $ids = $this->resolveBulkIds(
+            $scope,
+            $data['ids'] ?? [],
+            function () use ($data) {
+                $q = Carrier::query();
+                if (!empty($data['search'])) {
+                    $q->where('name', 'like', '%'.$data['search'].'%');
+                }
+
+                return $q->pluck('id')->all();
+            }
+        );
+
+        $updated = Carrier::whereIn('id', $ids)->update(['status' => $status]);
+
+        return $this->ok(['updated' => $updated, 'scope' => $scope], 'Carriers status updated');
     }
 }

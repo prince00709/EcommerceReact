@@ -168,24 +168,30 @@ export const adminApi = {
 
     setupCountries: (params) => axiosClient.get('/api/admin/setup/countries', { params }),
     setupCountryStatus: (id, payload) => axiosClient.post(`/api/admin/setup/countries/${id}/status`, payload),
+    setupCountriesBulkStatus: (payload) => axiosClient.post('/api/admin/setup/countries/bulk-status', payload),
 
     setupStates: (params) => axiosClient.get('/api/admin/setup/states', { params }),
     setupStateCreate: (payload) => axiosClient.post('/api/admin/setup/states', payload),
     setupStateUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/states/${id}`, payload),
     setupStateDelete: (id) => axiosClient.delete(`/api/admin/setup/states/${id}`),
     setupStateStatus: (id, payload) => axiosClient.post(`/api/admin/setup/states/${id}/status`, payload),
+    setupStatesBulkStatus: (payload) => axiosClient.post('/api/admin/setup/states/bulk-status', payload),
 
     setupCities: (params) => axiosClient.get('/api/admin/setup/cities', { params }),
     setupCityCreate: (payload) => axiosClient.post('/api/admin/setup/cities', payload),
     setupCityUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/cities/${id}`, payload),
     setupCityDelete: (id) => axiosClient.delete(`/api/admin/setup/cities/${id}`),
     setupCityStatus: (id, payload) => axiosClient.post(`/api/admin/setup/cities/${id}/status`, payload),
+    setupCitiesBulkStatus: (payload) => axiosClient.post('/api/admin/setup/cities/bulk-status', payload),
+    setupCitiesBulkCost: (payload) => axiosClient.post('/api/admin/setup/cities/bulk-cost', payload),
 
     setupAreas: (params) => axiosClient.get('/api/admin/setup/areas', { params }),
     setupAreaCreate: (payload) => axiosClient.post('/api/admin/setup/areas', payload),
     setupAreaUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/areas/${id}`, payload),
     setupAreaDelete: (id) => axiosClient.delete(`/api/admin/setup/areas/${id}`),
     setupAreaStatus: (id, payload) => axiosClient.post(`/api/admin/setup/areas/${id}/status`, payload),
+    setupAreasBulkStatus: (payload) => axiosClient.post('/api/admin/setup/areas/bulk-status', payload),
+    setupAreasBulkCost: (payload) => axiosClient.post('/api/admin/setup/areas/bulk-cost', payload),
 
     setupDivisions: (params) => axiosClient.get('/api/admin/setup/divisions', { params }),
     setupDivisionCreate: (payload) => axiosClient.post('/api/admin/setup/divisions', payload),
@@ -202,11 +208,14 @@ export const adminApi = {
     setupZoneCreate: (payload) => axiosClient.post('/api/admin/setup/zones', payload),
     setupZoneUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/zones/${id}`, payload),
     setupZoneDelete: (id) => axiosClient.delete(`/api/admin/setup/zones/${id}`),
+    setupZoneStatus: (id, payload) => axiosClient.post(`/api/admin/setup/zones/${id}/status`, payload),
 
     setupCarriers: (params) => axiosClient.get('/api/admin/setup/carriers', { params }),
     setupCarrierCreate: (payload) => axiosClient.post('/api/admin/setup/carriers', payload),
     setupCarrierUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/carriers/${id}`, payload),
     setupCarrierDelete: (id) => axiosClient.delete(`/api/admin/setup/carriers/${id}`),
+    setupCarrierStatus: (id, payload) => axiosClient.post(`/api/admin/setup/carriers/${id}/status`, payload),
+    setupCarriersBulkStatus: (payload) => axiosClient.post('/api/admin/setup/carriers/bulk-status', payload),
 };
 
 export default axiosClient;

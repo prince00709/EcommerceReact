@@ -4,6 +4,7 @@ import AdminSideNav from '../admin/components/AdminSideNav';
 import LangFlag from '../components/LangFlag';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { ShippingSetupProvider } from '../context/ShippingSetupContext';
 import { notify } from '../ui/notify';
 
 function isDesktop() {
@@ -121,6 +122,7 @@ export default function AdminLayout() {
     const closeMobile = () => setMobileOpen(false);
 
     return (
+        <ShippingSetupProvider>
         <div className="aiz-main-wrapper">
             <div className="aiz-sidebar-overlay" onClick={closeMobile} role="presentation" />
             <AdminSideNav
@@ -327,5 +329,6 @@ export default function AdminLayout() {
                 </div>
             </div>
         </div>
+        </ShippingSetupProvider>
     );
 }

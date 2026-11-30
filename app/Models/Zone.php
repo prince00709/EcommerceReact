@@ -12,7 +12,7 @@ class Zone extends Model
 
 
 
-    protected $fillable = ['name', 'status', 'parent_zone_id', 'advanced_payment'];
+    protected $fillable = ['name', 'cost', 'status', 'parent_zone_id', 'advanced_payment'];
 
     public function carrier_range_prices(){
     	return $this->hasMany(CarrierRangePrice::class);
@@ -45,6 +45,14 @@ class Zone extends Model
     public function areas()
     {
         return $this->belongsToMany(Area::class, 'zone_area');
+    }
+
+    /**
+     * Cities linked directly to this zone
+     */
+    public function cities()
+    {
+        return $this->belongsToMany(City::class, 'zone_city');
     }
 
     /**

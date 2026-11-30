@@ -15,10 +15,13 @@ use App\Models\Coupon;
 use App\Models\Seller;
 use App\Models\Upload;
 use App\Models\Wallet;
+use App\Models\Area;
 use App\Models\Carrier;
 use App\Models\Country;
 use App\Models\Division;
 use App\Models\District;
+use App\Models\Zone;
+use Illuminate\Support\Facades\DB;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Currency;
@@ -54,7 +57,6 @@ use App\Http\Controllers\ClubPointController;
 use App\Http\Controllers\CommissionController;
 use AizPackages\ColorCodeConverter\Services\ColorCodeConverter;
 use App\Models\AppTranslation;
-use App\Models\Area;
 use App\Models\CustomerPackagePayment;
 use App\Models\ElementStyle;
 use App\Models\ElementType;
@@ -928,6 +930,31 @@ if (!function_exists('translation_tables')) {
 if (!function_exists('getZoneIdFromShippingInfo')) {
     function getZoneIdFromShippingInfo($shipping_info)
     {
+        // Area → zone_area pivot
+        if (!empty($shipping_info['area_id'])) {
+            $zoneId = DB::table('zone_area')->where('area_id', $shipping_info['area_id'])->value('zone_id');
+            if ($zoneId) {
+                return (int) $zoneId;
+            }
+        }
+
+        // City → zone_city pivot
+        if (!empty($shipping_info['city_id'])) {
+            $zoneId = DB::table('zone_city')->where('city_id', $shipping_info['city_id'])->value('zone_id');
+            if ($zoneId) {
+                return (int) $zoneId;
+            }
+
+            // City's areas → zone_area
+            $areaIds = Area::where('city_id', $shipping_info['city_id'])->pluck('id');
+            if ($areaIds->count()) {
+                $zoneId = DB::table('zone_area')->whereIn('area_id', $areaIds)->value('zone_id');
+                if ($zoneId) {
+                    return (int) $zoneId;
+                }
+            }
+        }
+
         // Try to get zone from division_id if available
         if (isset($shipping_info['division_id']) && $shipping_info['division_id'] != 0) {
             $division = Division::where('id', $shipping_info['division_id'])->where('status', 1)->first();
@@ -943,20 +970,6 @@ if (!function_exists('getZoneIdFromShippingInfo')) {
                 $division = Division::where('id', $district->division_id)->where('status', 1)->first();
                 if ($division && $division->zone_id) {
                     return $division->zone_id;
-                }
-            }
-        }
-        
-        // Try to get zone from city->district->division if city_id is available
-        if (isset($shipping_info['city_id']) && $shipping_info['city_id'] != 0) {
-            $city = City::where('id', $shipping_info['city_id'])->first();
-            if ($city && isset($city->district_id) && $city->district_id != 0) {
-                $district = District::where('id', $city->district_id)->first();
-                if ($district && $district->division_id) {
-                    $division = Division::where('id', $district->division_id)->where('status', 1)->first();
-                    if ($division && $division->zone_id) {
-                        return $division->zone_id;
-                    }
                 }
             }
         }
@@ -1053,14 +1066,34 @@ function getShippingCost($carts, $index, $shipping_info = '', $carrier = '')
             }
         }
         return 0;
-    } elseif ($shipping_type == 'carrier_wise_shipping') { // carrier wise shipping
+    } elseif ($shipping_type == 'zone_wise_shipping') {
         $user_zone = getZoneIdFromShippingInfo($shipping_info);
+        if (!$user_zone) {
+            return 0;
+        }
+        $zone = Zone::find($user_zone);
+        if ($zone == null) {
+            return 0;
+        }
+        $cost = (float) ($zone->cost ?? 0);
+        if ($product->added_by == 'admin') {
+            return $cost / max(count($admin_products), 1);
+        }
 
-        if ($carrier == null || $user_zone == 0) {
+        return $cost / max(count($seller_products[$product->user_id] ?? []), 1);
+    } elseif ($shipping_type == 'carrier_wise_shipping') { // carrier wise shipping
+        if ($carrier == null) {
             return 0;
         }
 
+        $user_zone = getZoneIdFromShippingInfo($shipping_info);
         $carrier = Carrier::find($carrier);
+        if (!$carrier) {
+            return 0;
+        }
+        if ($carrier->free_shipping) {
+            return 0;
+        }
         if ($carrier->carrier_ranges->first()) {
             $carrier_billing_type   = $carrier->carrier_ranges->first()->billing_type;
             if ($product->added_by == 'admin') {
@@ -1072,7 +1105,17 @@ function getShippingCost($carts, $index, $shipping_info = '', $carrier = '')
 
         foreach ($carrier->carrier_ranges as $carrier_range) {
             if ($itemsWeightOrPrice >= $carrier_range->delimiter1 && $itemsWeightOrPrice < $carrier_range->delimiter2) {
-                $carrier_price = $carrier_range->carrier_range_prices->where('zone_id', $user_zone)->first()->price;
+                $prices = $carrier_range->carrier_range_prices;
+                $matched = $user_zone
+                    ? $prices->where('zone_id', $user_zone)->first()
+                    : null;
+                if (!$matched) {
+                    $matched = $prices->whereNull('zone_id')->first() ?: $prices->first();
+                }
+                if (!$matched) {
+                    return 0;
+                }
+                $carrier_price = $matched->price;
                 return $product->added_by == 'admin' ? ($carrier_price / count($admin_products)) : ($carrier_price / count($seller_products[$product->user_id]));
             }
         }

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useShippingSetup } from '../../context/ShippingSetupContext';
+import { applyShippingMenuFilter } from '../shippingMenu';
 import { MenuIcon } from '../icons';
 import { adminMenu } from '../menu';
 
@@ -189,10 +191,12 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
 export default function AdminSideNav({ logo, logoMark, appName, onNavigate, collapsed = false }) {
     const location = useLocation();
     const { t } = useApp();
+    const { shipping } = useShippingSetup();
     const [query, setQuery] = useState('');
     const [openKeys, setOpenKeys] = useState(() => new Set());
 
-    const visibleMenu = useMemo(() => filterItems(adminMenu, query.trim(), t), [query, t]);
+    const scopedMenu = useMemo(() => applyShippingMenuFilter(adminMenu, shipping), [shipping]);
+    const visibleMenu = useMemo(() => filterItems(scopedMenu, query.trim(), t), [scopedMenu, query, t]);
 
     useEffect(() => {
         const keys = new Set();
