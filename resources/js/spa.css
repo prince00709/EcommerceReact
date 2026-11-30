@@ -663,16 +663,34 @@
 /* ===== Modern React admin sidenav ===== */
 .asn-shell.aiz-sidebar-wrap,
 .asn-sidebar.aiz-sidebar,
-.asn-brand.aiz-side-nav-logo-wrap {
-    background: #f4f6f9 !important;
+.asn-brand.aiz-side-nav-logo-wrap,
+.aiz-sidebar-wrap.asn-shell,
+.aiz-sidebar.left.asn-sidebar,
+.aiz-side-nav-logo-wrap.asn-brand {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
 }
 
 .asn-sidebar {
-    border-right: 1px solid rgba(15, 23, 42, 0.08);
+    border-right: 1px solid rgba(15, 23, 42, 0.06);
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
     display: flex;
     flex-direction: column;
+    background: #ffffff !important;
+}
+
+/* Override classic dark logo plate (aiz-core) */
+.asn-shell .aiz-side-nav-logo-wrap,
+.asn-shell .aiz-side-nav-logo-wrap:hover,
+.asn-brand.aiz-side-nav-logo-wrap:hover {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+}
+
+.asn-shell .aiz-side-nav-logo-wrap a,
+.asn-brand-link {
+    padding: 0 !important;
 }
 
 /* Hide sidenav scrollbar completely (still scrollable) */
@@ -724,13 +742,16 @@
     min-height: 64px;
     max-height: 64px;
     padding: 0.35rem 0.85rem !important;
+    /* Match topbar: continuous white header strip */
     border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-    background: #f4f6f9 !important;
+    background: #ffffff !important;
     box-sizing: border-box;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 .asn-brand:hover {
-    background: #eef1f6 !important;
+    background: #ffffff !important;
 }
 
 .asn-brand-link {
@@ -739,17 +760,41 @@
     justify-content: center;
     width: 100%;
     height: 100%;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
-.asn-brand-logo {
-    height: 48px;
-    max-height: 48px;
+.asn-brand-logo,
+.asn-brand-logo-mark {
+    height: 40px;
+    max-height: 40px;
     width: auto;
     max-width: 100%;
     margin: 0 auto;
     object-fit: contain;
+    object-position: center;
     background: transparent !important;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
     mix-blend-mode: normal;
+    /* Avoid image “frame” / plate look */
+    padding: 0 !important;
+    border-radius: 0 !important;
+}
+
+/* Kill any legacy aiz logo plate styles inside React sidenav */
+.asn-brand img,
+.asn-brand .aiz-side-nav-logo,
+.aiz-side-nav-logo-wrap.asn-brand img {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
 }
 
 .asn-brand-fallback {

@@ -69,10 +69,11 @@ class BootstrapController extends Controller
                 'auth_layout' => $settings['authentication_layout_select'] ?? 'boxed',
                 'logo' => uploaded_asset($settings['header_logo'] ?? null),
                 'footer_logo' => uploaded_asset($settings['footer_logo'] ?? null),
-                // Light admin shell uses a black transparent mark (no plate background)
+                // Light admin shell: black logo on transparent (no plate / outline)
                 'admin_logo' => static_asset('assets/img/admin-logo-black.png'),
                 'admin_logo_mark' => static_asset('assets/img/admin-logo-mark-black.png'),
-                'logo_black' => uploaded_asset($settings['system_logo_black'] ?? null) ?: static_asset('assets/img/admin-logo-black.png'),
+                'logo_black' => uploaded_asset($settings['system_logo_black'] ?? null)
+                    ?: static_asset('assets/img/admin-logo-black.png'),
                 'logo_white' => uploaded_asset($settings['system_logo_white'] ?? null),
                 'favicon' => uploaded_asset($settings['site_icon'] ?? null),
                 'settings' => $settings,

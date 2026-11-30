@@ -126,8 +126,8 @@ export default function AdminLayout() {
         <div className="aiz-main-wrapper">
             <div className="aiz-sidebar-overlay" onClick={closeMobile} role="presentation" />
             <AdminSideNav
-                logo={settings?.admin_logo || settings?.logo_black || settings?.logo}
-                logoMark={settings?.admin_logo_mark || settings?.admin_logo || settings?.logo_black}
+                logo={settings?.admin_logo || settings?.logo}
+                logoMark={settings?.admin_logo_mark || settings?.admin_logo || settings?.logo}
                 appName={settings?.app_name || 'Vibes'}
                 onNavigate={closeMobile}
                 collapsed={isXl && desktopClosed}
