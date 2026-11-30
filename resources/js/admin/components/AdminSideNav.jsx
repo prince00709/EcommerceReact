@@ -59,58 +59,67 @@ function MenuList({ items, depth = 1, openKeys, toggleKey, forceOpen, onNavigate
                                     <span className="aiz-side-nav-text">{item.label}</span>
                                     <span className="aiz-side-nav-arrow" />
                                 </a>
-                                <ul className={`aiz-side-nav-list level-${depth + 1}${open || forceOpen ? ' mm-show' : ''}`}>
-                                    {item.children.map((child) => {
-                                        const childKey = `${depth + 1}:${child.label}`;
-                                        const childHasChildren = Array.isArray(child.children) && child.children.length > 0;
-                                        const childOpen = forceOpen || openKeys.has(childKey);
+                                {(open || forceOpen) && (
+                                    <ul className={`aiz-side-nav-list level-${depth + 1} mm-show`}>
+                                        {item.children.map((child) => {
+                                            const childKey = `${depth + 1}:${child.label}`;
+                                            const childHasChildren = Array.isArray(child.children) && child.children.length > 0;
+                                            const childOpen = forceOpen || openKeys.has(childKey);
 
-                                        if (childHasChildren) {
+                                            if (childHasChildren) {
+                                                return (
+                                                    <li className={`aiz-side-nav-item${childOpen ? ' mm-active' : ''}`} key={childKey}>
+                                                        <a
+                                                            href="#/"
+                                                            className="aiz-side-nav-link"
+                                                            aria-expanded={childOpen ? 'true' : 'false'}
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                toggleKey(childKey);
+                                                            }}
+                                                        >
+                                                            <span className="aiz-side-nav-text">{child.label}</span>
+                                                            <span className="aiz-side-nav-arrow" />
+                                                        </a>
+                                                        {(childOpen || forceOpen) && (
+                                                            <ul className={`aiz-side-nav-list level-${depth + 2} mm-show`}>
+                                                                {child.children.map((grand) => (
+                                                                    <li className="aiz-side-nav-item" key={`${depth + 2}:${grand.label}`}>
+                                                                        <NavLink
+                                                                            to={grand.path}
+                                                                            className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
+                                                                            onClick={() => onNavigate?.()}
+                                                                        >
+                                                                            <span className="aiz-side-nav-text">{grand.label}</span>
+                                                                        </NavLink>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                    </li>
+                                                );
+                                            }
+
+                                            const exactEnd = item.children.some(
+                                                (sib) => sib.path && child.path && sib.path !== child.path && sib.path.startsWith(`${child.path}/`),
+                                            );
+
                                             return (
-                                                <li className={`aiz-side-nav-item${childOpen ? ' mm-active' : ''}`} key={childKey}>
-                                                    <a
-                                                        href="#/"
-                                                        className="aiz-side-nav-link"
-                                                        aria-expanded={childOpen ? 'true' : 'false'}
-                                                        onClick={(e) => {
-                                                            e.preventDefault();
-                                                            e.stopPropagation();
-                                                            toggleKey(childKey);
-                                                        }}
+                                                <li className="aiz-side-nav-item" key={childKey}>
+                                                    <NavLink
+                                                        to={child.path}
+                                                        end={exactEnd}
+                                                        className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
+                                                        onClick={() => onNavigate?.()}
                                                     >
                                                         <span className="aiz-side-nav-text">{child.label}</span>
-                                                        <span className="aiz-side-nav-arrow" />
-                                                    </a>
-                                                    <ul className={`aiz-side-nav-list level-${depth + 2}${childOpen || forceOpen ? ' mm-show' : ''}`}>
-                                                        {child.children.map((grand) => (
-                                                            <li className="aiz-side-nav-item" key={`${depth + 2}:${grand.label}`}>
-                                                                <NavLink
-                                                                    to={grand.path}
-                                                                    className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
-                                                                    onClick={() => onNavigate?.()}
-                                                                >
-                                                                    <span className="aiz-side-nav-text">{grand.label}</span>
-                                                                </NavLink>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
+                                                    </NavLink>
                                                 </li>
                                             );
-                                        }
-
-                                        return (
-                                            <li className="aiz-side-nav-item" key={childKey}>
-                                                <NavLink
-                                                    to={child.path}
-                                                    className={({ isActive }) => `aiz-side-nav-link${isActive ? ' active' : ''}`}
-                                                    onClick={() => onNavigate?.()}
-                                                >
-                                                    <span className="aiz-side-nav-text">{child.label}</span>
-                                                </NavLink>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
+                                        })}
+                                    </ul>
+                                )}
                             </>
                         ) : (
                             <NavLink

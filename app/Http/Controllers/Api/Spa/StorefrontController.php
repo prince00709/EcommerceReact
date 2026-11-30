@@ -256,8 +256,21 @@ class StorefrontController extends Controller
             return response()->json(['result' => false, 'message' => 'Language not found'], 404);
         }
         $request->session()->put('locale', $code);
+        $request->session()->put('langcode', $language->app_lang_code ?: $language->code);
+        app()->setLocale($code);
 
-        return response()->json(['result' => true, 'locale' => $code]);
+        return response()->json([
+            'result' => true,
+            'locale' => $code,
+            'rtl' => (int) $language->rtl === 1,
+            'language' => [
+                'id' => $language->id,
+                'name' => $language->name,
+                'code' => $language->code,
+                'rtl' => (int) $language->rtl,
+                'app_lang_code' => $language->app_lang_code,
+            ],
+        ]);
     }
 
     public function setCurrency(Request $request)

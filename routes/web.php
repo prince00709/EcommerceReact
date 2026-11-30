@@ -69,6 +69,11 @@ use App\Http\Controllers\SpaController;
 // Explicit React SPA smoke entry (also reachable via ServeReactSpa middleware).
 Route::get('/app-smoke', SpaController::class)->name('spa.smoke');
 
+// Safety-net SPA shells for React-only admin/seller deep links (refresh / new tab).
+// ServeReactSpa global middleware usually handles these first; these routes cover edge cases.
+Route::get('/admin/{any}', SpaController::class)->where('any', '.*')->name('spa.admin.any');
+Route::get('/seller/{any}', SpaController::class)->where('any', '.*')->name('spa.seller.any');
+
 // SECURITY: unauthenticated demo/maintenance utility routes disabled in production.
 Route::middleware(['auth', 'admin'])->controller(DemoController::class)->group(function () {
     Route::get('/demo/cron_1', 'cron_1');

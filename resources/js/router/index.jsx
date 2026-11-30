@@ -73,18 +73,44 @@ const AdminCustomersPage = lazy(() => import('../pages/admin/AdminPages').then((
 const AdminSellersPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminSellersPage })));
 const AdminMarketingPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminMarketingPage })));
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminReportsPage })));
-const AdminStaffPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminStaffPage })));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminSettingsPage })));
 const AdminAddonsPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminAddonsPage })));
 const AdminPlaceholderPage = lazy(() => import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminPlaceholderPage })));
 const ServerStatusPage = lazy(() => import('../pages/admin/SystemPages').then((m) => ({ default: m.ServerStatusPage })));
 const SitemapGeneratorPage = lazy(() => import('../pages/admin/SystemPages').then((m) => ({ default: m.SitemapGeneratorPage })));
+const AllStaffsPage = lazy(() => import('../pages/admin/StaffPages').then((m) => ({ default: m.AllStaffsPage })));
+const StaffRolesPage = lazy(() => import('../pages/admin/StaffPages').then((m) => ({ default: m.StaffRolesPage })));
 
-const PreorderPage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.PreorderPage })));
-const AffiliatePage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.AffiliatePage })));
-const WholesalePage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.WholesalePage })));
-const PosPage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.PosPage })));
-const ClubPointsPage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.ClubPointsPage })));
+const LanguagesPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.LanguagesPage })));
+const LanguageTranslationsPage = lazy(() =>
+    import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.LanguageTranslationsPage }))
+);
+const CurrencyPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.CurrencyPage })));
+const TaxPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.TaxPage })));
+const PickupPointsPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.PickupPointsPage })));
+const SmtpSettingsPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.SmtpSettingsPage })));
+const OrderConfigPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.OrderConfigPage })));
+const FilesystemPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.FilesystemPage })));
+const SocialLoginPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.SocialLoginPage })));
+const FacebookChatPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.FacebookChatPage })));
+const WhatsappChatPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.WhatsappChatPage })));
+const FacebookCommentPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.FacebookCommentPage })));
+const GoogleAnalyticsPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.GoogleAnalyticsPage })));
+const GoogleRecaptchaPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.GoogleRecaptchaPage })));
+const GoogleMapPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.GoogleMapPage })));
+const GoogleFirebasePage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.GoogleFirebasePage })));
+const ShippingMethodPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.ShippingMethodPage })));
+const ShippingConfigPage = lazy(() => import('../pages/admin/setup/SetupCorePages').then((m) => ({ default: m.ShippingConfigPage })));
+
+const ShippingCountriesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCountriesPage })));
+const ShippingStatesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingStatesPage })));
+const ShippingCitiesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCitiesPage })));
+const ShippingAreasPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingAreasPage })));
+const ShippingDivisionsPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingDivisionsPage })));
+const ShippingDistrictsPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingDistrictsPage })));
+const ShippingZonesPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingZonesPage })));
+const ShippingCarriersPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCarriersPage })));
+
 const RefundsPage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.RefundsPage })));
 
 function SuspenseWrap({ children }) {
@@ -100,7 +126,7 @@ export default function AppRouter() {
         const reserved = new Set([
             'admin', 'seller', 'users', 'product', 'products', 'category', 'brand', 'cart', 'checkout',
             'dashboard', 'api', 'blog', 'search', 'flash-deals', 'contact', 'compare', 'wallet',
-            'wishlists', 'profile', 'addresses', 'preorder', 'affiliate', 'app-smoke', 'purchase_history',
+            'wishlists', 'profile', 'addresses', 'app-smoke', 'purchase_history',
         ]);
         if (parts[0] && !reserved.has(parts[0])) {
             return `/${parts[0]}`;
@@ -137,7 +163,6 @@ export default function AppRouter() {
                         <Route path="shop" element={<SellerShopPage />} />
                         <Route path="money-withdraw-requests" element={<SellerPlaceholder title="Withdraw Requests" />} />
                         <Route path="conversations" element={<SellerPlaceholder title="Conversations" />} />
-                        <Route path="pos" element={<PosPage />} />
                     </Route>
 
                     <Route
@@ -160,14 +185,38 @@ export default function AppRouter() {
                         <Route path="marketing/*" element={<AdminMarketingPage />} />
                         <Route path="reports" element={<AdminReportsPage />} />
                         <Route path="reports/*" element={<AdminReportsPage />} />
-                        <Route path="staff" element={<AdminStaffPage />} />
-                        <Route path="staff/*" element={<AdminStaffPage />} />
+                        <Route path="staff" element={<AllStaffsPage />} />
+                        <Route path="staff/roles" element={<StaffRolesPage />} />
                         <Route path="settings" element={<AdminSettingsPage />} />
                         <Route path="addons" element={<AdminAddonsPage />} />
-                        <Route path="pos" element={<PosPage />} />
-                        <Route path="pos/*" element={<PosPage />} />
                         <Route path="system/server" element={<ServerStatusPage />} />
                         <Route path="system/sitemap" element={<SitemapGeneratorPage />} />
+                        <Route path="setup/languages/:id/translations" element={<LanguageTranslationsPage />} />
+                        <Route path="setup/languages" element={<LanguagesPage />} />
+                        <Route path="setup/currency" element={<CurrencyPage />} />
+                        <Route path="setup/tax" element={<TaxPage />} />
+                        <Route path="setup/pickup-points" element={<PickupPointsPage />} />
+                        <Route path="setup/smtp" element={<SmtpSettingsPage />} />
+                        <Route path="setup/order" element={<OrderConfigPage />} />
+                        <Route path="setup/filesystem" element={<FilesystemPage />} />
+                        <Route path="setup/social-login" element={<SocialLoginPage />} />
+                        <Route path="setup/facebook/chat" element={<FacebookChatPage />} />
+                        <Route path="setup/whatsapp" element={<WhatsappChatPage />} />
+                        <Route path="setup/facebook/comment" element={<FacebookCommentPage />} />
+                        <Route path="setup/google/analytics" element={<GoogleAnalyticsPage />} />
+                        <Route path="setup/google/recaptcha" element={<GoogleRecaptchaPage />} />
+                        <Route path="setup/google/map" element={<GoogleMapPage />} />
+                        <Route path="setup/google/firebase" element={<GoogleFirebasePage />} />
+                        <Route path="setup/shipping/method" element={<ShippingMethodPage />} />
+                        <Route path="setup/shipping/configuration" element={<ShippingConfigPage />} />
+                        <Route path="setup/shipping/countries" element={<ShippingCountriesPage />} />
+                        <Route path="setup/shipping/states" element={<ShippingStatesPage />} />
+                        <Route path="setup/shipping/cities" element={<ShippingCitiesPage />} />
+                        <Route path="setup/shipping/areas" element={<ShippingAreasPage />} />
+                        <Route path="setup/shipping/divisions" element={<ShippingDivisionsPage />} />
+                        <Route path="setup/shipping/districts" element={<ShippingDistrictsPage />} />
+                        <Route path="setup/shipping/zones" element={<ShippingZonesPage />} />
+                        <Route path="setup/shipping/carriers" element={<ShippingCarriersPage />} />
                         {/* Every other sidenav item stays reachable */}
                         <Route path="*" element={<AdminPlaceholderPage />} />
                     </Route>
@@ -190,13 +239,6 @@ export default function AppRouter() {
                         <Route path="compare" element={<ComparePage />} />
                         <Route path="blog" element={<BlogPage />} />
                         <Route path="blog/:slug" element={<BlogPage />} />
-                        <Route path="preorder" element={<PreorderPage />} />
-                        <Route path="all-preorder-products" element={<PreorderPage />} />
-                        <Route path="affiliate" element={<AffiliatePage />} />
-                        <Route path="affiliate/*" element={<AffiliatePage />} />
-                        <Route path="wholesale" element={<WholesalePage />} />
-                        <Route path="clubpoint" element={<ClubPointsPage />} />
-                        <Route path="club-points" element={<ClubPointsPage />} />
                         <Route path="refund-request" element={<RefundsPage />} />
                         <Route
                             element={

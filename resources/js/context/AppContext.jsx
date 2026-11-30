@@ -1,17 +1,70 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { spa } from '../api/client';
 
 const AppContext = createContext(null);
 
+const RTL_CSS_ID = 'spa-bootstrap-rtl';
+
+function resolveHtmlLang(code) {
+    if (!code) return 'en';
+    if (code === 'sa' || code === 'ar') return 'ar';
+    if (code === 'bd' || code === 'bn') return 'bn';
+    return code;
+}
+
+function syncRtlStylesheet(rtl) {
+    if (typeof document === 'undefined') return;
+    const existing = document.getElementById(RTL_CSS_ID);
+    if (rtl) {
+        if (existing) return;
+        const base = (document.querySelector('meta[name="app-basename"]')?.content || '').replace(/\/$/, '');
+        const link = document.createElement('link');
+        link.id = RTL_CSS_ID;
+        link.rel = 'stylesheet';
+        link.href = `${window.location.origin}${base}/public/assets/css/bootstrap-rtl.min.css`;
+        document.head.appendChild(link);
+    } else if (existing) {
+        existing.remove();
+    }
+}
+
+function applyDocumentDirection(rtl, locale) {
+    if (typeof document === 'undefined') return;
+    const dir = rtl ? 'rtl' : 'ltr';
+    document.documentElement.setAttribute('dir', dir);
+    document.documentElement.lang = resolveHtmlLang(locale);
+    document.body.classList.toggle('rtl', !!rtl);
+    document.body.classList.toggle('ltr', !rtl);
+    document.body.classList.toggle('text-right', !!rtl);
+    document.body.classList.toggle('text-left', !rtl);
+    syncRtlStylesheet(!!rtl);
+}
+
 export function AppProvider({ children }) {
     const [settings, setSettings] = useState(null);
+    const [languages, setLanguages] = useState([]);
+    const [currencies, setCurrencies] = useState([]);
+    const [locale, setLocaleState] = useState('en');
+    const [rtl, setRtl] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         let mounted = true;
         spa.bootstrap()
             .then(({ data }) => {
-                if (mounted && data?.result) setSettings(data.data);
+                if (!mounted || !data?.result) {
+                    if (mounted) setSettings({ app_name: 'Store', homepage: 'metro' });
+                    return;
+                }
+                const payload = data.data || {};
+                setSettings(payload);
+                setLanguages(payload.languages || []);
+                setCurrencies(payload.currencies || []);
+                const nextLocale = payload.locale || payload.default_language || 'en';
+                setLocaleState(nextLocale);
+                const nextRtl = !!payload.rtl;
+                setRtl(nextRtl);
+                applyDocumentDirection(nextRtl, nextLocale);
             })
             .catch(() => {
                 if (mounted) setSettings({ app_name: 'Store', homepage: 'metro' });
@@ -22,7 +75,32 @@ export function AppProvider({ children }) {
         };
     }, []);
 
-    const value = useMemo(() => ({ settings, loading }), [settings, loading]);
+    const setLocale = useCallback(async (code) => {
+        const { data } = await spa.setLocale({ code });
+        if (!data?.result) {
+            throw new Error(data?.message || 'Failed to change language');
+        }
+        const nextLocale = data.locale || code;
+        const nextRtl = !!data.rtl;
+        setLocaleState(nextLocale);
+        setRtl(nextRtl);
+        applyDocumentDirection(nextRtl, nextLocale);
+        setSettings((prev) => (prev ? { ...prev, locale: nextLocale, rtl: nextRtl } : prev));
+        return data;
+    }, []);
+
+    const value = useMemo(
+        () => ({
+            settings,
+            loading,
+            languages,
+            currencies,
+            locale,
+            rtl,
+            setLocale,
+        }),
+        [settings, loading, languages, currencies, locale, rtl, setLocale]
+    );
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

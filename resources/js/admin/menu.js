@@ -1,17 +1,10 @@
 /**
  * Full admin sidenav — mirrors resources/views/backend/inc/admin_sidenav.blade.php
- * Every menu / submenu from the Laravel admin is listed here.
+ * (POS, Digital, Preorder, Notes, Auction, Wholesale, Delivery Boy, Classified,
+ *  Affiliate, Club Point, and Pickup Point Orders removed.)
  */
 export const adminMenu = [
     { label: 'Dashboard', path: '/admin', icon: 'dashboard' },
-    {
-        label: 'POS System',
-        icon: 'pos',
-        children: [
-            { label: 'POS Manager', path: '/admin/pos' },
-            { label: 'POS Configuration', path: '/admin/pos/configuration' },
-        ],
-    },
     {
         label: 'Products',
         icon: 'products',
@@ -20,14 +13,7 @@ export const adminMenu = [
             { label: 'Group Products', path: '/admin/products/groups' },
             { label: 'All Products', path: '/admin/products' },
             { label: 'In House Products', path: '/admin/products/inhouse' },
-            { label: 'Digital Products', path: '/admin/products/digital' },
-            {
-                label: 'Seller Product',
-                children: [
-                    { label: 'Physical Products', path: '/admin/products/seller/physical' },
-                    { label: 'Digital Products', path: '/admin/products/seller/digital' },
-                ],
-            },
+            { label: 'Seller Products', path: '/admin/products/seller/physical' },
             { label: 'Bulk Import', path: '/admin/products/bulk-import' },
             { label: 'Bulk Export', path: '/admin/products/bulk-export' },
             { label: 'Meta Catalog Feed', path: '/admin/products/meta-catalog' },
@@ -55,81 +41,13 @@ export const adminMenu = [
         ],
     },
     {
-        label: 'Preorder',
-        icon: 'preorder',
-        children: [
-            { label: 'Dashboard', path: '/admin/preorder' },
-            { label: 'Add New Preorder products', path: '/admin/preorder/products/create' },
-            { label: 'Preorder Products', path: '/admin/preorder/products' },
-            {
-                label: 'Orders (Preorder)',
-                children: [
-                    { label: 'All Orders', path: '/admin/preorder/orders' },
-                    { label: 'Inhouse Orders', path: '/admin/preorder/orders/inhouse' },
-                    { label: 'Seller Orders', path: '/admin/preorder/orders/seller' },
-                    { label: 'Delayed Prepayment', path: '/admin/preorder/orders/delayed-prepayment' },
-                    { label: 'Delayed Final Orders', path: '/admin/preorder/orders/delayed-final' },
-                ],
-            },
-            { label: 'Preorder Commission History', path: '/admin/preorder/commission' },
-            { label: 'Preorder Settings', path: '/admin/preorder/settings' },
-            { label: 'Preorder Product Conversation', path: '/admin/preorder/conversations' },
-            { label: 'Preorder Product Queries', path: '/admin/preorder/queries' },
-            { label: 'Preorder Product Reviews', path: '/admin/preorder/reviews' },
-            { label: 'FAQs', path: '/admin/preorder/faqs' },
-            { label: 'Preorder Notification Types', path: '/admin/preorder/notification-types' },
-        ],
-    },
-    {
-        label: 'Notes',
-        icon: 'notes',
-        children: [
-            { label: 'Add New Note', path: '/admin/notes/create' },
-            { label: 'Note List', path: '/admin/notes' },
-        ],
-    },
-    {
-        label: 'Auction Products',
-        icon: 'auction',
-        children: [
-            { label: 'Add New auction product', path: '/admin/auction/create' },
-            { label: 'All Auction Products', path: '/admin/auction' },
-            { label: 'Inhouse Auction Products', path: '/admin/auction/inhouse' },
-            { label: 'Seller Auction Products', path: '/admin/auction/seller' },
-            { label: 'Auction Products Orders', path: '/admin/auction/orders' },
-        ],
-    },
-    {
-        label: 'Wholesale Products',
-        icon: 'wholesale',
-        children: [
-            { label: 'Add New Wholesale Product', path: '/admin/wholesale/create' },
-            { label: 'All Wholesale Products', path: '/admin/wholesale' },
-            { label: 'In House Wholesale Products', path: '/admin/wholesale/inhouse' },
-            { label: 'Seller Wholesale Products', path: '/admin/wholesale/seller' },
-        ],
-    },
-    {
         label: 'Sales',
         icon: 'sales',
         children: [
             { label: 'All Orders', path: '/admin/orders' },
             { label: 'Inhouse orders', path: '/admin/orders/inhouse' },
             { label: 'Seller Orders', path: '/admin/orders/seller' },
-            { label: 'Pick-up Point Orders', path: '/admin/orders/pickup' },
             { label: 'Unpaid Orders', path: '/admin/orders/unpaid' },
-        ],
-    },
-    {
-        label: 'Delivery Boy',
-        icon: 'delivery',
-        children: [
-            { label: 'All Delivery Boy', path: '/admin/delivery-boys' },
-            { label: 'Add Delivery Boy', path: '/admin/delivery-boys/create' },
-            { label: 'Payment Histories', path: '/admin/delivery-boys/payments' },
-            { label: 'Collected Histories', path: '/admin/delivery-boys/collections' },
-            { label: 'Cancel Request', path: '/admin/delivery-boys/cancel-requests' },
-            { label: 'Configuration', path: '/admin/delivery-boys/configuration' },
         ],
     },
     {
@@ -146,11 +64,7 @@ export const adminMenu = [
     {
         label: 'Customers',
         icon: 'customers',
-        children: [
-            { label: 'Customer list', path: '/admin/customers' },
-            { label: 'Classified Products', path: '/admin/customers/classified-products' },
-            { label: 'Classified Packages', path: '/admin/customers/packages' },
-        ],
+        children: [{ label: 'Customer list', path: '/admin/customers' }],
     },
     {
         label: 'Sellers',
@@ -233,27 +147,6 @@ export const adminMenu = [
         ],
     },
     {
-        label: 'Affiliate System',
-        icon: 'affiliate',
-        children: [
-            { label: 'Affiliate Registration Form', path: '/admin/affiliate/form' },
-            { label: 'Affiliate Configurations', path: '/admin/affiliate/config' },
-            { label: 'Affiliate Users', path: '/admin/affiliate/users' },
-            { label: 'Referral Users', path: '/admin/affiliate/referrals' },
-            { label: 'Affiliate Withdraw Requests', path: '/admin/affiliate/withdrawals' },
-            { label: 'Affiliate Logs', path: '/admin/affiliate/logs' },
-        ],
-    },
-    {
-        label: 'Club Point System',
-        icon: 'club',
-        children: [
-            { label: 'Club Point Configurations', path: '/admin/club-points/config' },
-            { label: 'Set Product Point', path: '/admin/club-points/products' },
-            { label: 'User Points', path: '/admin/club-points/users' },
-        ],
-    },
-    {
         label: 'OTP System',
         icon: 'otp',
         children: [
@@ -276,7 +169,6 @@ export const adminMenu = [
                     { label: 'Manual Payment Methods', path: '/admin/payments/offline/methods' },
                     { label: 'Offline Payment Orders', path: '/admin/payments/offline/orders' },
                     { label: 'Offline Wallet Recharge', path: '/admin/payments/offline/wallet' },
-                    { label: 'Offline Customer Package Payments', path: '/admin/payments/offline/customer-packages' },
                     { label: 'Offline Seller Package Payments', path: '/admin/payments/offline/seller-packages' },
                 ],
             },

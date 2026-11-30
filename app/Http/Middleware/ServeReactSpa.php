@@ -75,8 +75,18 @@ class ServeReactSpa
 
         $path = ltrim($request->path(), '/');
 
+        // Subdirectory installs sometimes leave the folder segment on path().
+        $base = trim((string) (parse_url((string) config('app.url'), PHP_URL_PATH) ?: ''), '/');
+        if ($base !== '' && ($path === $base || str_starts_with($path, $base . '/'))) {
+            $path = ltrim(substr($path, strlen($base)), '/');
+        }
+
         foreach ($this->laravelOnly as $pattern) {
-            if ($request->is($pattern)) {
+            if ($request->is($pattern) || ($base !== '' && $request->is($base . '/' . $pattern))) {
+                return $next($request);
+            }
+            // Also match against normalized path for api/* etc.
+            if (\Illuminate\Support\Str::is($pattern, $path)) {
                 return $next($request);
             }
         }

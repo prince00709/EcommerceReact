@@ -37,8 +37,10 @@ class BootstrapController extends Controller
             ])
             ->pluck('value', 'type');
 
-        $languages = Language::where('status', 1)->get(['id', 'name', 'code', 'rtl', 'status']);
-        $currencies = Currency::where('status', 1)->get(['id', 'name', 'code', 'symbol', 'exchange_rate']);
+        $languages = Language::where('status', 1)->orderBy('name')->get(['id', 'name', 'code', 'rtl', 'status', 'app_lang_code']);
+        $currencies = Currency::where('status', 1)->orderBy('name')->get(['id', 'name', 'code', 'symbol', 'exchange_rate']);
+        $locale = $request->session()->get('locale', env('DEFAULT_LANGUAGE', app()->getLocale()));
+        $currentLang = $languages->firstWhere('code', $locale) ?: $languages->first();
 
         return response()->json([
             'result' => true,
@@ -52,7 +54,9 @@ class BootstrapController extends Controller
                 'settings' => $settings,
                 'languages' => $languages,
                 'currencies' => $currencies,
-                'locale' => app()->getLocale(),
+                'locale' => $locale,
+                'default_language' => env('DEFAULT_LANGUAGE'),
+                'rtl' => $currentLang ? (int) $currentLang->rtl === 1 : false,
                 'spa' => [
                     'enabled' => (bool) config('spa.enabled'),
                     'modules' => config('spa.modules'),

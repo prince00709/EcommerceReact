@@ -45,7 +45,7 @@
                 @endcan
 
                 <!-- POS Addon-->
-                @if (addon_is_activated('pos_system') && (auth()->user()->can('pos_manager') || auth()->user()->can('pos_configuration')))
+                @if (false && addon_is_activated('pos_system') && (auth()->user()->can('pos_manager') || auth()->user()->can('pos_configuration')))
                 <li class="aiz-side-nav-item">
                     <a href="#" class="aiz-side-nav-link">
                         <div class="aiz-side-nav-icon">
@@ -147,33 +147,13 @@
                                 </a>
                             </li>
                             @endcan
-                            @can('show_digital_products')
-                            <li class="aiz-side-nav-item">
-                                <a href="{{route('digitalproducts.index')}}"
-                                    class="aiz-side-nav-link {{ areActiveRoutes(['digitalproducts.index', 'digitalproducts.create', 'digitalproducts.edit']) }}">
-                                    <span class="aiz-side-nav-text">{{ translate('Digital Products') }}</span>
-                                </a>
-                            </li>
-                            @endcan
                             @if(get_setting('vendor_system_activation') == 1)
                             @can('show_seller_products')
                             <li class="aiz-side-nav-item">
-                                <a href="javascript:void(0);" class="aiz-side-nav-link">
-                                    <span class="aiz-side-nav-text">{{translate('Seller Product')}}</span>
-                                    <span class="aiz-side-nav-arrow"></span>
+                                <a href="{{ route('products.seller','physical') }}"
+                                    class="aiz-side-nav-link {{ areActiveRoutes(['products.seller']) }}">
+                                    <span class="aiz-side-nav-text">{{translate('Seller Products')}}</span>
                                 </a>
-                                <ul class="aiz-side-nav-list level-3">
-                                    <li class="aiz-side-nav-item">
-                                        <a href="{{ route('products.seller','physical') }}" class="aiz-side-nav-link">
-                                            <span class="aiz-side-nav-text">{{translate('Physical Products')}}</span>
-                                        </a>
-                                    </li>
-                                    <li class="aiz-side-nav-item">
-                                        <a href="{{ route('products.seller','digital') }}" class="aiz-side-nav-link">
-                                            <span class="aiz-side-nav-text">{{translate('Digital Products')}}</span>
-                                        </a>
-                                    </li>
-                                </ul>
                             </li>
                             @endcan
                             @endif
@@ -305,7 +285,7 @@
                 @endcanany
 
                 {{-- Preorder --}}
-                @if (addon_is_activated('preorder'))
+                @if (false && addon_is_activated('preorder'))
                     @canany(['preorder_dashboard', 'add_preorder_product', 'view_all_preorder_products', 'view_all_preorders', 'view_all_inhouse_preorders', 
                             'view_all_seller_preorders', 'view_all_delayed_prepayment_preorders', 'view_all_final_preorders', 'view_preorder_seller_commission_history',
                             'preorder_settings', 'view_all_preorder_product_conversations','view_all_preorder_product_queries', 'view_all_preorder_product_reviews',
@@ -498,6 +478,7 @@
                 @endif
 
                 <!-- Note  -->
+                @if (false)
                 @canany(['view_notes', 'add_note'])
                     <li class="aiz-side-nav-item">
                         <a href="#" class="aiz-side-nav-link">
@@ -528,9 +509,10 @@
                         </ul>
                     </li>
                 @endcanany
+                @endif
 
                 <!-- Auction Product -->
-                @if(addon_is_activated('auction'))
+                @if(false && addon_is_activated('auction'))
                     @canany(['add_auction_product','view_all_auction_products','view_inhouse_auction_products','view_seller_auction_products','view_auction_product_orders'])
                         <li class="aiz-side-nav-item">
                             <a href="#" class="aiz-side-nav-link">
@@ -600,7 +582,7 @@
                 @endif
 
                 <!-- Wholesale Product -->
-                @if(addon_is_activated('wholesale'))
+                @if(false && addon_is_activated('wholesale'))
                 @canany(['add_wholesale_product','view_all_wholesale_products','view_inhouse_wholesale_products','view_sellers_wholesale_products'])
                 <li class="aiz-side-nav-item">
                     <a href="#" class="aiz-side-nav-link">
@@ -709,14 +691,6 @@
                         @endcan
                         @endif
 
-                        @can('view_pickup_point_orders')
-                        <li class="aiz-side-nav-item">
-                            <a href="{{ route('pick_up_point.index') }}"
-                                class="aiz-side-nav-link {{ areActiveRoutes(['pick_up_point.index','pick_up_point.order_show'])}}">
-                                <span class="aiz-side-nav-text">{{translate('Pick-up Point Orders')}}</span>
-                            </a>
-                        </li>
-                        @endcan
                         @can('view_all_unpaid_orders')
                         <li class="aiz-side-nav-item">
                             <a href="{{ route('unpaid_orders.index') }}"
@@ -730,7 +704,7 @@
                 @endcanany
 
                 <!-- Deliver Boy Addon-->
-                @if (addon_is_activated('delivery_boy'))
+                @if (false && addon_is_activated('delivery_boy'))
                 @canany(['view_all_delivery_boy','add_delivery_boy','delivery_boy_payment_history','collected_histories_from_delivery_boy','order_cancle_request_by_delivery_boy','delivery_boy_configuration'])
                 <li class="aiz-side-nav-item">
                     <a href="#" class="aiz-side-nav-link">
@@ -894,23 +868,6 @@
                             </a>
                         </li>
                         @endcan
-                        @if(get_setting('classified_product') == 1)
-                        @can('view_classified_products')
-                        <li class="aiz-side-nav-item">
-                            <a href="{{route('classified_products')}}" class="aiz-side-nav-link">
-                                <span class="aiz-side-nav-text">{{translate('Classified Products')}}</span>
-                            </a>
-                        </li>
-                        @endcan
-                        @can('view_classified_packages')
-                        <li class="aiz-side-nav-item">
-                            <a href="{{ route('customer_packages.index') }}"
-                                class="aiz-side-nav-link {{ areActiveRoutes(['customer_packages.index', 'customer_packages.create', 'customer_packages.edit'])}}">
-                                <span class="aiz-side-nav-text">{{ translate('Classified Packages') }}</span>
-                            </a>
-                        </li>
-                        @endcan
-                        @endif
                     </ul>
                 </li>
                 @endcanany
@@ -1414,7 +1371,7 @@
                 @endcanany
 
                 <!-- Affiliate Addon -->
-                @if (addon_is_activated('affiliate_system'))
+                @if (false && addon_is_activated('affiliate_system'))
                 @canany(['affiliate_registration_form_config','affiliate_configurations','view_affiliate_users','view_all_referral_users','view_affiliate_withdraw_requests','view_affiliate_logs'])
                 <li class="aiz-side-nav-item">
                     <a href="#" class="aiz-side-nav-link">
@@ -1507,7 +1464,7 @@
                
 
                 <!-- Club Point Addon-->
-                @if (addon_is_activated('club_point'))
+                @if (false && addon_is_activated('club_point'))
                 @canany(['club_point_configurations','set_club_points','view_users_club_points'])
                 <li class="aiz-side-nav-item">
                     <a href="#" class="aiz-side-nav-link">

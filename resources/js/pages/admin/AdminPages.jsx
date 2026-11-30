@@ -266,18 +266,11 @@ export function AdminSettingsPage() {
 export function AdminAddonsPage() {
     return (
         <PanelCard title="Addons">
-            <Alert type="info">Addon management remains available in system tools. React surfaces for Preorder, Affiliate, Wholesale, POS, OTP, Refunds and Club Points are mounted under storefront/seller/admin routes.</Alert>
-            <ul>
-                <li>
-                    <Link to="/preorder">Preorder storefront</Link>
-                </li>
-                <li>
-                    <Link to="/affiliate">Affiliate</Link>
-                </li>
-                <li>
-                    <Link to="/admin/pos">POS</Link>
-                </li>
-            </ul>
+            <Alert type="info">
+                POS, Preorder, Auction, Wholesale, Delivery Boy, Affiliate, Club Point, Digital Products, Notes and
+                Classified modules have been removed from the React admin. Use Refunds and OTP from their menu entries
+                where still enabled.
+            </Alert>
         </PanelCard>
     );
 }

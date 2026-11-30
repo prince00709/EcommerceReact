@@ -31,6 +31,8 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\TrustProxies::class,
         \Illuminate\Session\Middleware\StartSession::class,
         \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        // Before route matching so React deep-links (/admin/staff etc.) work on refresh / new tab.
+        \App\Http\Middleware\ServeReactSpa::class,
     ];
 
     /**
@@ -50,7 +52,6 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\HttpsProtocol::class,
             \App\Http\Middleware\CheckForMaintenanceMode::class,
             \App\Http\Middleware\SecurityHeaders::class,
-            \App\Http\Middleware\ServeReactSpa::class,
         ],
 
         'api' => [

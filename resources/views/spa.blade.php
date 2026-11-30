@@ -4,8 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="app-url" content="{{ config('app.url') }}">
-    <meta name="app-basename" content="{{ rtrim(parse_url(config('app.url'), PHP_URL_PATH) ?: '', '/') }}">
+    @php
+        $appUrl = rtrim((string) config('app.url'), '/');
+        $basename = rtrim((string) (parse_url($appUrl, PHP_URL_PATH) ?: ''), '/');
+        if ($basename === '' || $basename === '/') {
+            $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+            $basename = rtrim(str_replace('/index.php', '', $script), '/');
+        }
+        if ($basename === '/') {
+            $basename = '';
+        }
+    @endphp
+    <meta name="app-url" content="{{ $appUrl }}">
+    <meta name="app-basename" content="{{ $basename }}">
     <title>{{ get_setting('website_name', config('app.name', 'Ecommerce')) }}</title>
 
     @php
@@ -17,7 +28,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Manrope:wght@500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {{-- Same design system as Blade admin / storefront --}}
     <link rel="stylesheet" href="{{ static_asset('assets/css/vendors.css') }}">
@@ -48,9 +59,30 @@
             --soft-dark: #1b2133;
         }
         body {
-            font-size: 12px;
-            font-family: 'Public Sans', sans-serif;
+            font-size: 13px;
+            font-family: 'Plus Jakarta Sans', 'Manrope', sans-serif;
             background: #f2f3f8;
+            letter-spacing: -0.01em;
+            -webkit-font-smoothing: antialiased;
+        }
+        .aiz-sidebar,
+        .aiz-side-nav-list,
+        .aiz-side-nav-text,
+        .aiz-topbar,
+        .staff-page,
+        .page-hero,
+        .sys-panel,
+        .btn,
+        .form-control,
+        .table {
+            font-family: 'Plus Jakarta Sans', 'Manrope', sans-serif;
+        }
+        .page-title,
+        .aiz-side-nav-text,
+        .staff-stat-value,
+        .sys-panel-head h3 {
+            font-family: 'Manrope', 'Plus Jakarta Sans', sans-serif;
+            letter-spacing: -0.02em;
         }
         .aiz-sidebar-wrap,
         .aiz-sidebar {

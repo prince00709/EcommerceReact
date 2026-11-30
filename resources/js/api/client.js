@@ -70,8 +70,16 @@ export const adminApi = {
     sellers: (params) => axiosClient.get('/api/admin/sellers', { params }),
     coupons: () => axiosClient.get('/api/admin/marketing/coupons'),
     flashDeals: () => axiosClient.get('/api/admin/marketing/flash-deals'),
-    staff: () => axiosClient.get('/api/admin/staff'),
+    staff: (params) => axiosClient.get('/api/admin/staff', { params }),
+    staffCreate: (payload) => axiosClient.post('/api/admin/staff', payload),
+    staffUpdate: (id, payload) => axiosClient.put(`/api/admin/staff/${id}`, payload),
+    staffDelete: (id) => axiosClient.delete(`/api/admin/staff/${id}`),
     roles: () => axiosClient.get('/api/admin/roles'),
+    role: (id) => axiosClient.get(`/api/admin/roles/${id}`),
+    roleCreate: (payload) => axiosClient.post('/api/admin/roles', payload),
+    roleUpdate: (id, payload) => axiosClient.put(`/api/admin/roles/${id}`, payload),
+    roleDelete: (id) => axiosClient.delete(`/api/admin/roles/${id}`),
+    permissionsGrouped: () => axiosClient.get('/api/admin/permissions/grouped'),
     reports: () => axiosClient.get('/api/admin/reports'),
     settings: (params) => axiosClient.get('/api/admin/settings', { params }),
     settingsUpdate: (payload) => axiosClient.post('/api/admin/settings', payload),
@@ -81,6 +89,119 @@ export const adminApi = {
     sitemapDelete: (file_name) => axiosClient.post('/api/admin/system/sitemap/delete', { file_name }),
     sitemapDownloadUrl: (file_name) =>
         `${axiosClient.defaults.baseURL || ''}/api/admin/system/sitemap/download?file_name=${encodeURIComponent(file_name)}`,
+
+    setupLanguages: (params) => axiosClient.get('/api/admin/setup/languages', { params }),
+    setupLanguageCreate: (payload) => axiosClient.post('/api/admin/setup/languages', payload),
+    setupLanguageUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/languages/${id}`, payload),
+    setupLanguageDelete: (id) => axiosClient.delete(`/api/admin/setup/languages/${id}`),
+    setupLanguageStatus: (id, payload) => axiosClient.post(`/api/admin/setup/languages/${id}/status`, payload),
+    setupLanguageRtl: (id, payload) => axiosClient.post(`/api/admin/setup/languages/${id}/rtl`, payload),
+    setupDefaultLanguage: (payload) => axiosClient.post('/api/admin/setup/languages/default', payload),
+    setupLanguageTranslations: (id, params) => axiosClient.get(`/api/admin/setup/languages/${id}/translations`, { params }),
+    setupLanguageTranslationsSave: (id, payload) => axiosClient.post(`/api/admin/setup/languages/${id}/translations`, payload),
+    setupLanguageTranslationsGoogle: (id) => axiosClient.post(`/api/admin/setup/languages/${id}/translations/google`),
+    setupLanguageTranslationsSync: (id) => axiosClient.post(`/api/admin/setup/languages/${id}/translations/sync`),
+    setupLanguageTranslationsExportArb: (id) =>
+        axiosClient.get(`/api/admin/setup/languages/${id}/translations/export-arb`, { responseType: 'blob' }),
+
+    setupCurrencies: (params) => axiosClient.get('/api/admin/setup/currencies', { params }),
+    setupCurrencyCreate: (payload) => axiosClient.post('/api/admin/setup/currencies', payload),
+    setupCurrencyUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/currencies/${id}`, payload),
+    setupCurrencyStatus: (id, payload) => axiosClient.post(`/api/admin/setup/currencies/${id}/status`, payload),
+    setupCurrencySettingsUpdate: (payload) => axiosClient.post('/api/admin/setup/currencies/settings', payload),
+
+    setupTaxes: (params) => axiosClient.get('/api/admin/setup/taxes', { params }),
+    setupTaxCreate: (payload) => axiosClient.post('/api/admin/setup/taxes', payload),
+    setupTaxUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/taxes/${id}`, payload),
+    setupTaxDelete: (id) => axiosClient.delete(`/api/admin/setup/taxes/${id}`),
+    setupTaxStatus: (id, payload) => axiosClient.post(`/api/admin/setup/taxes/${id}/status`, payload),
+
+    setupPickupPoints: (params) => axiosClient.get('/api/admin/setup/pickup-points', { params }),
+    setupPickupPointCreate: (payload) => axiosClient.post('/api/admin/setup/pickup-points', payload),
+    setupPickupPointUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/pickup-points/${id}`, payload),
+    setupPickupPointDelete: (id) => axiosClient.delete(`/api/admin/setup/pickup-points/${id}`),
+
+    setupSmtp: () => axiosClient.get('/api/admin/setup/smtp'),
+    setupSmtpUpdate: (payload) => axiosClient.post('/api/admin/setup/smtp', payload),
+    setupSmtpTest: (payload) => axiosClient.post('/api/admin/setup/smtp/test', payload),
+
+    setupOrderConfig: () => axiosClient.get('/api/admin/setup/order-config'),
+    setupOrderConfigUpdate: (payload) => axiosClient.post('/api/admin/setup/order-config', payload),
+
+    setupFilesystem: () => axiosClient.get('/api/admin/setup/filesystem'),
+    setupFilesystemUpdate: (payload) => axiosClient.post('/api/admin/setup/filesystem', payload),
+
+    setupSocialLogin: () => axiosClient.get('/api/admin/setup/social-login'),
+    setupSocialLoginUpdate: (payload) => axiosClient.post('/api/admin/setup/social-login', payload),
+
+    setupFacebookChat: () => axiosClient.get('/api/admin/setup/facebook-chat'),
+    setupFacebookChatUpdate: (payload) => axiosClient.post('/api/admin/setup/facebook-chat', payload),
+
+    setupWhatsapp: () => axiosClient.get('/api/admin/setup/whatsapp'),
+    setupWhatsappUpdate: (payload) => axiosClient.post('/api/admin/setup/whatsapp', payload),
+
+    setupFacebookComment: () => axiosClient.get('/api/admin/setup/facebook-comment'),
+    setupFacebookCommentUpdate: (payload) => axiosClient.post('/api/admin/setup/facebook-comment', payload),
+
+    setupGoogleAnalytics: () => axiosClient.get('/api/admin/setup/google-analytics'),
+    setupGoogleAnalyticsUpdate: (payload) => axiosClient.post('/api/admin/setup/google-analytics', payload),
+
+    setupGoogleRecaptcha: () => axiosClient.get('/api/admin/setup/google-recaptcha'),
+    setupGoogleRecaptchaUpdate: (payload) => axiosClient.post('/api/admin/setup/google-recaptcha', payload),
+
+    setupGoogleMap: () => axiosClient.get('/api/admin/setup/google-map'),
+    setupGoogleMapUpdate: (payload) => axiosClient.post('/api/admin/setup/google-map', payload),
+
+    setupGoogleFirebase: () => axiosClient.get('/api/admin/setup/google-firebase'),
+    setupGoogleFirebaseUpdate: (payload) => axiosClient.post('/api/admin/setup/google-firebase', payload),
+
+    setupShippingMethod: () => axiosClient.get('/api/admin/setup/shipping-method'),
+    setupShippingMethodUpdate: (payload) => axiosClient.post('/api/admin/setup/shipping-method', payload),
+
+    setupShippingConfig: () => axiosClient.get('/api/admin/setup/shipping-config'),
+    setupShippingConfigUpdate: (payload) => axiosClient.post('/api/admin/setup/shipping-config', payload),
+
+    setupCountries: (params) => axiosClient.get('/api/admin/setup/countries', { params }),
+    setupCountryStatus: (id, payload) => axiosClient.post(`/api/admin/setup/countries/${id}/status`, payload),
+
+    setupStates: (params) => axiosClient.get('/api/admin/setup/states', { params }),
+    setupStateCreate: (payload) => axiosClient.post('/api/admin/setup/states', payload),
+    setupStateUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/states/${id}`, payload),
+    setupStateDelete: (id) => axiosClient.delete(`/api/admin/setup/states/${id}`),
+    setupStateStatus: (id, payload) => axiosClient.post(`/api/admin/setup/states/${id}/status`, payload),
+
+    setupCities: (params) => axiosClient.get('/api/admin/setup/cities', { params }),
+    setupCityCreate: (payload) => axiosClient.post('/api/admin/setup/cities', payload),
+    setupCityUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/cities/${id}`, payload),
+    setupCityDelete: (id) => axiosClient.delete(`/api/admin/setup/cities/${id}`),
+    setupCityStatus: (id, payload) => axiosClient.post(`/api/admin/setup/cities/${id}/status`, payload),
+
+    setupAreas: (params) => axiosClient.get('/api/admin/setup/areas', { params }),
+    setupAreaCreate: (payload) => axiosClient.post('/api/admin/setup/areas', payload),
+    setupAreaUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/areas/${id}`, payload),
+    setupAreaDelete: (id) => axiosClient.delete(`/api/admin/setup/areas/${id}`),
+    setupAreaStatus: (id, payload) => axiosClient.post(`/api/admin/setup/areas/${id}/status`, payload),
+
+    setupDivisions: (params) => axiosClient.get('/api/admin/setup/divisions', { params }),
+    setupDivisionCreate: (payload) => axiosClient.post('/api/admin/setup/divisions', payload),
+    setupDivisionUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/divisions/${id}`, payload),
+    setupDivisionDelete: (id) => axiosClient.delete(`/api/admin/setup/divisions/${id}`),
+    setupDivisionStatus: (id, payload) => axiosClient.post(`/api/admin/setup/divisions/${id}/status`, payload),
+
+    setupDistricts: (params) => axiosClient.get('/api/admin/setup/districts', { params }),
+    setupDistrictCreate: (payload) => axiosClient.post('/api/admin/setup/districts', payload),
+    setupDistrictUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/districts/${id}`, payload),
+    setupDistrictDelete: (id) => axiosClient.delete(`/api/admin/setup/districts/${id}`),
+
+    setupZones: (params) => axiosClient.get('/api/admin/setup/zones', { params }),
+    setupZoneCreate: (payload) => axiosClient.post('/api/admin/setup/zones', payload),
+    setupZoneUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/zones/${id}`, payload),
+    setupZoneDelete: (id) => axiosClient.delete(`/api/admin/setup/zones/${id}`),
+
+    setupCarriers: (params) => axiosClient.get('/api/admin/setup/carriers', { params }),
+    setupCarrierCreate: (payload) => axiosClient.post('/api/admin/setup/carriers', payload),
+    setupCarrierUpdate: (id, payload) => axiosClient.put(`/api/admin/setup/carriers/${id}`, payload),
+    setupCarrierDelete: (id) => axiosClient.delete(`/api/admin/setup/carriers/${id}`),
 };
 
 export default axiosClient;

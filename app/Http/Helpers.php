@@ -1404,18 +1404,27 @@ if (!function_exists('isUnique')) {
     }
 }
 
+if (!function_exists('refresh_business_settings_cache')) {
+    function refresh_business_settings_cache(): void
+    {
+        Cache::forget('business_settings');
+        Cache::forget('system_default_currency');
+        $GLOBALS['__aiz_business_settings'] = null;
+    }
+}
+
 if (!function_exists('get_setting')) {
     function get_setting($key, $default = null, $lang = false)
     {
         // Request-scoped memo: avoid re-reading & unserializing the full settings
         // collection from the cache store on every call (get_setting is invoked
         // hundreds of times per page, e.g. via format_price/currency_symbol).
-        static $settings = null;
-        if ($settings === null) {
-            $settings = Cache::remember('business_settings', 86400, function () {
+        if (!isset($GLOBALS['__aiz_business_settings']) || $GLOBALS['__aiz_business_settings'] === null) {
+            $GLOBALS['__aiz_business_settings'] = Cache::remember('business_settings', 86400, function () {
                 return BusinessSetting::all();
             });
         }
+        $settings = $GLOBALS['__aiz_business_settings'];
 
         if ($lang == false) {
             $setting = $settings->where('type', $key)->first();
