@@ -64,6 +64,8 @@ export function SearchableSelect({
     searchPlaceholder = 'Type to search…',
     getOptionValue,
     getOptionLabel,
+    renderOption,
+    renderValue,
     disabled = false,
     searchable = true,
 }) {
@@ -192,7 +194,7 @@ export function SearchableSelect({
                                           close();
                                       }}
                                   >
-                                      {optionLabelOf(o, getOptionLabel)}
+                                      {renderOption ? renderOption(o, active) : optionLabelOf(o, getOptionLabel)}
                                   </button>
                               );
                           })}
@@ -214,8 +216,12 @@ export function SearchableSelect({
                     setOpen((v) => !v);
                 }}
             >
-                <span className={selected ? '' : 'text-muted'}>
-                    {selected ? optionLabelOf(selected, getOptionLabel) : placeholder}
+                <span className={`setup-combo-value${selected ? '' : ' text-muted'}`}>
+                    {selected
+                        ? renderValue
+                            ? renderValue(selected)
+                            : optionLabelOf(selected, getOptionLabel)
+                        : placeholder}
                 </span>
                 <span className="setup-combo-caret" aria-hidden="true">
                     ▾

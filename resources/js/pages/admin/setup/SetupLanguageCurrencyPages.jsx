@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { adminApi } from '../../../api/client';
+import LangFlag from '../../../components/LangFlag';
 import PageHeader from '../../../components/PageHeader';
 import { PageLoader } from '../../../components/ui';
 import { useConfirm } from '../../../ui/ConfirmContext';
@@ -20,6 +21,16 @@ import {
     emptyLanguageForm,
     emptyCurrencyForm,
 } from './SetupShared';
+
+function LanguageOptionRow({ lang }) {
+    return (
+        <span className="lang-option-row">
+            <LangFlag code={lang.code} size={18} />
+            <span className="lang-option-name">{lang.name}</span>
+            <span className="lang-option-code">{lang.code}</span>
+        </span>
+    );
+}
 
 function msg(res, fallback) {
     return res?.data?.message || res?.message || fallback;
@@ -236,6 +247,11 @@ export function LanguagesPage() {
 
     const rowOffset = ((meta?.current_page ?? page) - 1) * (meta?.per_page ?? 15);
 
+    const selectedDefault = useMemo(
+        () => activeLanguageOptions.find((l) => l.code === defaultPick) || null,
+        [activeLanguageOptions, defaultPick]
+    );
+
     if (loading && rows.length === 0) return <PageLoader label="Loading languages…" />;
 
     return (
@@ -253,70 +269,68 @@ export function LanguagesPage() {
             />
 
             <div className="row gutters-16 mb-4">
-                <div className="col-lg-6 mb-3">
-                    <div className="setup-card">
-                        <div className="setup-card-head">
-                            <h5 className="mb-0">Default Language</h5>
+                <div className="col-lg-5 mb-3">
+                    <div className="setup-card lang-default-card">
+                        <div className="setup-card-head lang-default-card-head">
+                            <div>
+                                <h5 className="mb-0">System default language</h5>
+                                <p className="lang-default-card-sub mb-0">Used for storefront &amp; admin fallbacks</p>
+                            </div>
+                            {selectedDefault && (
+                                <span className="lang-default-preview">
+                                    <LangFlag code={selectedDefault.code} size={22} />
+                                </span>
+                            )}
                         </div>
                         <div className="setup-card-body">
-                            <form className="d-flex flex-wrap align-items-end gap-2" onSubmit={saveDefaultLanguage}>
-                                <div className="flex-grow-1 min-w-0" style={{ minWidth: 220 }}>
-                                    <SearchableSelect
-                                        value={defaultPick}
-                                        onChange={(val) => setDefaultPick(val)}
-                                        options={activeLanguageOptions}
-                                        placeholder="Select language…"
-                                        searchPlaceholder="Type language name…"
-                                        getOptionValue={(l) => String(l.code)}
-                                        getOptionLabel={(l) => `${l.name} (${l.code})`}
-                                    />
-                                </div>
-                                <button type="submit" className="btn btn-info px-4" disabled={defaultSaving}>
-                                    {defaultSaving ? 'Saving…' : 'Save'}
+                            <form className="lang-default-form" onSubmit={saveDefaultLanguage}>
+                                <SearchableSelect
+                                    value={defaultPick}
+                                    onChange={(val) => setDefaultPick(val)}
+                                    options={activeLanguageOptions}
+                                    placeholder="Select language…"
+                                    searchPlaceholder="Type language name…"
+                                    getOptionValue={(l) => String(l.code)}
+                                    getOptionLabel={(l) => `${l.name} (${l.code})`}
+                                    renderValue={(l) => <LanguageOptionRow lang={l} />}
+                                    renderOption={(l) => <LanguageOptionRow lang={l} />}
+                                />
+                                <button type="submit" className="btn btn-primary lang-default-save" disabled={defaultSaving}>
+                                    {defaultSaving ? 'Saving…' : 'Save default'}
                                 </button>
                             </form>
                         </div>
                     </div>
                 </div>
-                <div className="col-lg-6 mb-3">
-                    <div className="setup-instruct">
-                        <h6 className="setup-instruct-title">Language Settings Instructions</h6>
-                        <ul className="setup-instruct-list">
-                            <li>
-                                To create a new language, click <strong>Add New Language</strong>.
-                            </li>
-                            <li>
-                                Enter the <strong>Language Name</strong>, <strong>Language Code</strong>, and{' '}
-                                <strong>Flutter App Lang Code</strong>.
-                            </li>
-                            <li>Click <strong>Save</strong> to return to the language listing.</li>
-                            <li>
-                                Select any active language as the <strong>System Default Language</strong> and click
-                                Save.
-                            </li>
-                        </ul>
-                        <h6 className="setup-instruct-title mt-3">Translation Settings Instructions</h6>
-                        <ul className="setup-instruct-list mb-0">
-                            <li>
-                                Click <strong>Manage Translations</strong> next to the language you want to edit.
-                            </li>
-                            <li>
-                                Use <strong>Translate By Google</strong> to automatically translate website content.
-                            </li>
-                            <li>
-                                Click <strong>Sync Translation For App</strong> to sync mobile app strings.
-                            </li>
-                            <li>
-                                Use <strong>Export arb File</strong> to download the Flutter translation bundle.
-                            </li>
-                            <li>Edit value fields manually, then save. Google Translate won&apos;t override custom values.</li>
-                        </ul>
+                <div className="col-lg-7 mb-3">
+                    <div className="lang-tips">
+                        <div className="lang-tip">
+                            <span className="lang-tip-num">1</span>
+                            <div>
+                                <strong>Add a language</strong>
+                                <p>Set name, code, and Flutter app lang code, then save.</p>
+                            </div>
+                        </div>
+                        <div className="lang-tip">
+                            <span className="lang-tip-num">2</span>
+                            <div>
+                                <strong>Pick the default</strong>
+                                <p>Choose any active language above and click Save default.</p>
+                            </div>
+                        </div>
+                        <div className="lang-tip">
+                            <span className="lang-tip-num">3</span>
+                            <div>
+                                <strong>Translate content</strong>
+                                <p>Use Manage Translations, Google Translate, or sync for the app.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <Panel
-                title="Language"
+                title="All languages"
                 className="setup-lang-panel"
                 action={
                     <SetupSearch
@@ -327,13 +341,13 @@ export function LanguagesPage() {
                 }
             >
                 <div className="table-responsive">
-                    <table className="table aiz-table mb-0 staff-table">
+                    <table className="table aiz-table mb-0 staff-table lang-table">
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Name</th>
+                                <th style={{ width: 48 }}>#</th>
+                                <th>Language</th>
                                 <th>Code</th>
-                                <th>Flutter App Lang Code</th>
+                                <th>App code</th>
                                 <th>RTL</th>
                                 <th>Status</th>
                                 <th className="text-right">Options</th>
@@ -345,15 +359,20 @@ export function LanguagesPage() {
                                 const isDefault = defaultLang === row.code;
                                 const canDelete = row.code !== 'en' && !isDefault;
                                 return (
-                                    <tr key={row.id}>
+                                    <tr key={row.id} className={isDefault ? 'lang-row-default' : undefined}>
                                         <td className="text-muted fs-13">{rowOffset + idx + 1}</td>
-                                        <td className="fw-600">
-                                            {row.name}
-                                            {isDefault && (
-                                                <span className="badge badge-soft-primary ml-2">Default</span>
-                                            )}
+                                        <td>
+                                            <div className="lang-name-cell">
+                                                <LangFlag code={row.code} size={22} className="lang-name-flag" />
+                                                <div className="lang-name-meta">
+                                                    <span className="lang-name-text">{row.name}</span>
+                                                    {isDefault && <span className="lang-default-badge">Default</span>}
+                                                </div>
+                                            </div>
                                         </td>
-                                        <td>{row.code}</td>
+                                        <td>
+                                            <span className="lang-code-pill">{row.code}</span>
+                                        </td>
                                         <td className="text-muted fs-13">{row.app_lang_code}</td>
                                         <td>
                                             <Toggle
@@ -371,29 +390,31 @@ export function LanguagesPage() {
                                             />
                                         </td>
                                         <td className="text-right text-nowrap">
-                                            <Link
-                                                to={`/admin/setup/languages/${row.id}/translations`}
-                                                className="btn btn-soft-primary btn-sm mr-1"
-                                            >
-                                                Manage Translations
-                                            </Link>
-                                            <button
-                                                type="button"
-                                                className="setup-icon-btn btn btn-soft-secondary btn-sm mr-1"
-                                                onClick={() => openEdit(row)}
-                                                title="Edit"
-                                            >
-                                                Edit
-                                            </button>
-                                            {canDelete && (
+                                            <div className="lang-row-actions">
+                                                <Link
+                                                    to={`/admin/setup/languages/${row.id}/translations`}
+                                                    className="btn btn-soft-primary btn-sm"
+                                                >
+                                                    Translations
+                                                </Link>
                                                 <button
                                                     type="button"
-                                                    className="setup-icon-btn btn btn-soft-danger btn-sm"
-                                                    onClick={() => onDelete(row)}
+                                                    className="btn btn-soft-secondary btn-sm"
+                                                    onClick={() => openEdit(row)}
+                                                    title="Edit"
                                                 >
-                                                    Delete
+                                                    Edit
                                                 </button>
-                                            )}
+                                                {canDelete && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-soft-danger btn-sm"
+                                                        onClick={() => onDelete(row)}
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 );
@@ -414,12 +435,15 @@ export function LanguagesPage() {
                         />
                     </Field>
                     <Field label="Code" required>
-                        <input
-                            className="form-control"
-                            value={form.code}
-                            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-                            disabled={editing?.code === 'en'}
-                        />
+                        <div className="lang-code-field">
+                            <input
+                                className="form-control"
+                                value={form.code}
+                                onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
+                                disabled={editing?.code === 'en'}
+                            />
+                            {form.code ? <LangFlag code={form.code} size={22} /> : null}
+                        </div>
                     </Field>
                     <Field label="Flutter app lang code" required>
                         <input

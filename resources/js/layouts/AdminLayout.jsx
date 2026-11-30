@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import AdminSideNav from '../admin/components/AdminSideNav';
+import LangFlag from '../components/LangFlag';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { notify } from '../ui/notify';
@@ -168,50 +169,68 @@ export default function AdminLayout() {
                             </div>
                         </div>
 
-                        <div className="d-flex justify-content-around align-items-center align-items-stretch">
-                            <div className="aiz-topbar-item d-flex align-items-center mr-2" ref={langRef}>
+                        <div className="admin-topbar-end d-flex align-items-center">
+                            <div className="aiz-topbar-item d-flex align-items-center" ref={langRef}>
                                 <div className="position-relative">
                                     <button
                                         type="button"
-                                        className="btn btn-topbar btn-light btn-sm d-flex align-items-center rounded-2 px-2"
+                                        className="admin-lang-switcher"
                                         onClick={() => setLangOpen((v) => !v)}
                                         disabled={langBusy || !(languages || []).length}
                                         title="Switch language"
+                                        aria-haspopup="listbox"
+                                        aria-expanded={langOpen}
                                     >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
-                                            <circle cx="12" cy="12" r="10" />
-                                            <path d="M2 12h20" />
-                                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                                        </svg>
-                                        <span className="fw-600 fs-12">{currentLanguage?.name || locale || 'Language'}</span>
+                                        <span className="admin-lang-switcher-flag">
+                                            <LangFlag code={currentLanguage?.code || locale} size={16} />
+                                        </span>
+                                        <span className="admin-lang-switcher-meta">
+                                            <span className="admin-lang-switcher-label">Language</span>
+                                            <span className="admin-lang-switcher-name">
+                                                {currentLanguage?.name || locale || 'English'}
+                                            </span>
+                                        </span>
+                                        <span className="admin-lang-switcher-caret" aria-hidden="true">
+                                            ▾
+                                        </span>
                                     </button>
                                     {langOpen && (
-                                        <div
-                                            className="dropdown-menu dropdown-menu-right show admin-lang-menu"
-                                            style={{ display: 'block', position: 'absolute', top: '100%', right: 0, zIndex: 30, minWidth: 180 }}
-                                        >
+                                        <div className="dropdown-menu dropdown-menu-right show admin-lang-menu" role="listbox">
+                                            <div className="admin-lang-menu-title">Select language</div>
                                             {(languages || []).map((lang) => (
                                                 <button
                                                     type="button"
                                                     key={lang.code}
-                                                    className={`dropdown-item d-flex justify-content-between align-items-center${lang.code === locale ? ' active' : ''}`}
+                                                    role="option"
+                                                    aria-selected={lang.code === locale}
+                                                    className={`dropdown-item admin-lang-item${lang.code === locale ? ' active' : ''}`}
                                                     onClick={() => changeLanguage(lang.code)}
                                                 >
-                                                    <span>{lang.name}</span>
-                                                    <span className="text-muted fs-11 text-uppercase">{lang.code}</span>
+                                                    <LangFlag code={lang.code} size={18} />
+                                                    <span className="admin-lang-item-name">{lang.name}</span>
+                                                    <span className="admin-lang-item-code">{lang.code}</span>
                                                 </button>
                                             ))}
                                         </div>
                                     )}
                                 </div>
                             </div>
+
+                            <div className="admin-topbar-divider" aria-hidden="true" />
+
                             <div className="aiz-topbar-item d-flex align-items-center">
-                                <div className="d-flex align-items-center">
-                                    <span className="d-none d-md-block fw-600 mr-2">{user?.name || 'Admin'}</span>
-                                    <div className="avatar avatar-sm overflow-hidden rounded-circle bg-soft-primary d-flex align-items-center justify-content-center" style={{ width: 36, height: 36 }}>
+                                <div className="admin-user-chip d-flex align-items-center">
+                                    <div className="admin-user-chip-text d-none d-md-block">
+                                        <span className="admin-user-chip-name">{user?.name || 'Admin'}</span>
+                                    </div>
+                                    <div className="avatar avatar-sm overflow-hidden rounded-circle bg-soft-primary d-flex align-items-center justify-content-center admin-user-avatar">
                                         {(user?.name || 'A').charAt(0)}
                                     </div>
-                                    <button type="button" className="btn btn-sm btn-soft-secondary ml-2" onClick={() => logout().then(() => navigate('/admin/login'))}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-soft-secondary admin-logout-btn"
+                                        onClick={() => logout().then(() => navigate('/admin/login'))}
+                                    >
                                         Logout
                                     </button>
                                 </div>
