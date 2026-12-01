@@ -111,6 +111,14 @@ const ShippingZonesPage = lazy(() => import('../pages/admin/setup/SetupShippingP
 const ShippingCarriersPage = lazy(() => import('../pages/admin/setup/SetupShippingPages').then((m) => ({ default: m.ShippingCarriersPage })));
 const WebsiteAppearancePage = lazy(() => import('../pages/admin/website/WebsiteAppearancePage'));
 const WebsitePagesPage = lazy(() => import('../pages/admin/website/WebsitePagesPage'));
+const WebsiteHomepagePage = lazy(() =>
+    import('../pages/admin/website/WebsiteSetupPages').then((m) => ({ default: m.WebsiteHomepagePage }))
+);
+const WebsiteAuthLayoutPage = lazy(() =>
+    import('../pages/admin/website/WebsiteSetupPages').then((m) => ({ default: m.WebsiteAuthLayoutPage }))
+);
+const WebsiteHeaderPage = lazy(() => import('../pages/admin/website/WebsiteHeaderPage'));
+const WebsiteFooterPage = lazy(() => import('../pages/admin/website/WebsiteFooterPage'));
 
 const RefundsPage = lazy(() => import('../pages/addons/AddonPages').then((m) => ({ default: m.RefundsPage })));
 
@@ -221,6 +229,10 @@ export default function AppRouter() {
                         <Route path="setup/shipping/carriers" element={<ShippingCarriersPage />} />
                         <Route path="website/appearance" element={<WebsiteAppearancePage />} />
                         <Route path="website/pages" element={<WebsitePagesPage />} />
+                        <Route path="website/homepage" element={<WebsiteHomepagePage />} />
+                        <Route path="website/auth-layout" element={<WebsiteAuthLayoutPage />} />
+                        <Route path="website/header" element={<WebsiteHeaderPage />} />
+                        <Route path="website/footer" element={<WebsiteFooterPage />} />
                         {/* Every other sidenav item stays reachable */}
                         <Route path="*" element={<AdminPlaceholderPage />} />
                     </Route>

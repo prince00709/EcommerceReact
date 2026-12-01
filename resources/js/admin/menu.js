@@ -190,7 +190,7 @@ export const adminMenu = [
                 icon: 'element',
                 children: [{ label: 'All Elements', path: '/admin/website/elements', icon: 'list' }],
             },
-            { label: 'Header Settings', path: '/admin/website/header', icon: 'header' },
+            { label: 'Header Builder', path: '/admin/website/header', icon: 'header' },
             { label: 'Footer', path: '/admin/website/footer', icon: 'footer' },
             { label: 'Pages', path: '/admin/website/pages', icon: 'page' },
             { label: 'Appearance', path: '/admin/website/appearance', icon: 'appearance' },

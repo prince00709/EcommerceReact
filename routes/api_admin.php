@@ -25,6 +25,15 @@ Route::prefix('admin')->middleware(['app_language', 'auth:sanctum'])->group(func
     Route::get('website/appearance', [WebsiteApiController::class, 'appearanceShow']);
     Route::post('website/appearance', [WebsiteApiController::class, 'appearanceUpdate']);
 
+    Route::get('website/homepage', [WebsiteApiController::class, 'homepageShow']);
+    Route::post('website/homepage', [WebsiteApiController::class, 'homepageUpdate']);
+    Route::get('website/auth-layout', [WebsiteApiController::class, 'authLayoutShow']);
+    Route::post('website/auth-layout', [WebsiteApiController::class, 'authLayoutUpdate']);
+    Route::get('website/header', [WebsiteApiController::class, 'headerShow']);
+    Route::post('website/header', [WebsiteApiController::class, 'headerUpdate']);
+    Route::get('website/footer', [WebsiteApiController::class, 'footerShow']);
+    Route::post('website/footer', [WebsiteApiController::class, 'footerUpdate']);
+
     Route::get('website/pages', [WebsiteApiController::class, 'pagesIndex']);
     Route::post('website/pages', [WebsiteApiController::class, 'pageStore']);
     Route::get('website/pages/{id}', [WebsiteApiController::class, 'pageShow']);

@@ -13,6 +13,8 @@ use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\Subscriber;
+use App\Support\FooterBuilder;
+use App\Support\HeaderBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,8 +22,12 @@ class StorefrontController extends Controller
 {
     use LoadsTranslations;
 
-    public function header()
+    public function header(Request $request)
     {
+        $lang = $request->query('lang')
+            ?: (function_exists('get_system_language') ? optional(get_system_language())->code : null)
+            ?: env('DEFAULT_LANGUAGE', 'en');
+
         $selected = json_decode(get_setting('header_selected_categories', '[]'), true) ?? [];
         $categories = Category::where('level', 0)
             ->where('featured', 1)
@@ -35,38 +41,51 @@ class StorefrontController extends Controller
             ? $categories->take(8)
             : Category::whereIn('id', $selected)->with('childrenCategories.childrenCategories')->get();
 
+        $payload = HeaderBuilder::buildPayload($lang);
+
         return response()->json([
             'result' => true,
-            'data' => [
-                'logo' => uploaded_asset(get_setting('header_logo')),
-                'website_name' => get_setting('website_name'),
+            'data' => array_merge($payload, [
+                'logo' => $payload['header_logo_url'] ?: uploaded_asset(get_setting('header_logo')),
+                'website_name' => $payload['website_name'],
                 'categories' => $navCategories->map(fn ($c) => $this->mapCategory($c)),
                 'all_categories' => $categories->map(fn ($c) => $this->mapCategory($c)),
                 'header_selected_categories' => $selected,
-            ],
+            ]),
         ]);
     }
 
-    public function footer()
+    public function footer(Request $request)
     {
+        $lang = $request->query('lang')
+            ?: (function_exists('get_system_language') ? optional(get_system_language())->code : null)
+            ?: env('DEFAULT_LANGUAGE', 'en');
+
+        $payload = FooterBuilder::buildPayload($lang);
+
         return response()->json([
             'result' => true,
-            'data' => [
-                'logo' => uploaded_asset(get_setting('footer_logo') ?: get_setting('header_logo')),
-                'about' => get_setting('about_us_description') ?: get_setting('about_us_text'),
-                'address' => get_setting('contact_address'),
-                'phone' => get_setting('contact_phone'),
-                'email' => get_setting('contact_email'),
+            'data' => array_merge($payload, [
+                // Legacy shape kept for older storefront consumers
+                'logo' => $payload['footer_logo_url'],
+                'about' => $payload['content']['brand_description']
+                    ?: ($payload['about_us_description'] ?: get_setting('about_us_text')),
+                'address' => $payload['contact_address'],
+                'phone' => $payload['contact_phone'],
+                'email' => $payload['contact_email'],
                 'social' => [
-                    'facebook' => get_setting('facebook_link'),
-                    'twitter' => get_setting('twitter'),
-                    'instagram' => get_setting('instagram'),
-                    'youtube' => get_setting('youtube'),
-                    'linkedin' => get_setting('linkedin'),
+                    'facebook' => $payload['facebook_link'],
+                    'twitter' => $payload['twitter_link'],
+                    'instagram' => $payload['instagram_link'],
+                    'youtube' => $payload['youtube_link'],
+                    'linkedin' => $payload['linkedin_link'],
+                    'tiktok' => $payload['tiktok_link'],
+                    'pinterest' => $payload['pinterest_link'],
+                    'whatsapp' => $payload['whatsapp_link'],
                 ],
-                'play_store' => get_setting('play_store_link'),
-                'app_store' => get_setting('app_store_link'),
-            ],
+                'play_store' => $payload['play_store_link'],
+                'app_store' => $payload['app_store_link'],
+            ]),
         ]);
     }
 

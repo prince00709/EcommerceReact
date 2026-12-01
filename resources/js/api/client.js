@@ -217,14 +217,20 @@ export const adminApi = {
     setupCarrierStatus: (id, payload) => axiosClient.post(`/api/admin/setup/carriers/${id}/status`, payload),
     setupCarriersBulkStatus: (payload) => axiosClient.post('/api/admin/setup/carriers/bulk-status', payload),
 
-    mediaUpload: (formData) =>
-        axiosClient.post('/api/admin/media', formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        }),
+    mediaUpload: (formData) => axiosClient.post('/api/admin/media', formData),
     mediaResolve: (ids) => axiosClient.get('/api/admin/media/resolve', { params: { ids } }),
 
     websiteAppearance: () => axiosClient.get('/api/admin/website/appearance'),
     websiteAppearanceUpdate: (payload) => axiosClient.post('/api/admin/website/appearance', payload),
+
+    websiteHomepage: () => axiosClient.get('/api/admin/website/homepage'),
+    websiteHomepageUpdate: (payload) => axiosClient.post('/api/admin/website/homepage', payload),
+    websiteAuthLayout: () => axiosClient.get('/api/admin/website/auth-layout'),
+    websiteAuthLayoutUpdate: (payload) => axiosClient.post('/api/admin/website/auth-layout', payload),
+    websiteHeader: (params) => axiosClient.get('/api/admin/website/header', { params }),
+    websiteHeaderUpdate: (payload) => axiosClient.post('/api/admin/website/header', payload),
+    websiteFooter: (params) => axiosClient.get('/api/admin/website/footer', { params }),
+    websiteFooterUpdate: (payload) => axiosClient.post('/api/admin/website/footer', payload),
 
     websitePages: () => axiosClient.get('/api/admin/website/pages'),
     websitePage: (id) => axiosClient.get(`/api/admin/website/pages/${id}`),

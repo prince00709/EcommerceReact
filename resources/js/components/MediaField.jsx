@@ -41,14 +41,23 @@ export default function MediaField({
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
+        if (file.size > 10 * 1024 * 1024) {
+            notify.error('Image must be 10MB or smaller.');
+            return;
+        }
         setBusy(true);
         try {
             const fd = new FormData();
             fd.append('file', file);
             const { data: res } = await adminApi.mediaUpload(fd);
-            const item = res?.data || {};
-            onChange?.(item.id != null ? String(item.id) : '', item.url || '');
-            setPreview(item.url || '');
+            const item = res?.data || res || {};
+            const id = item.id != null ? String(item.id) : '';
+            const nextUrl = item.url || '';
+            if (!id) {
+                throw new Error(res?.message || 'Upload succeeded but no file id was returned.');
+            }
+            onChange?.(id, nextUrl);
+            setPreview(nextUrl);
             notify.success('Image uploaded.');
         } catch (err) {
             notify.error(err);
