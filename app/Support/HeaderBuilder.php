@@ -85,10 +85,12 @@ class HeaderBuilder
                 'icon_style' => 'outline', // outline | filled
                 'icon_color' => '#111111',
                 'icon_hover' => '#8B7355',
-                'search_color' => '#0f172a',
-                'account_color' => '#2563eb',
-                'wishlist_color' => '#e11d48',
-                'cart_color' => '#059669',
+                // Colorful defaults stay bright so they remain visible on dark heroes
+                'search_color' => '#ffffff',
+                'account_color' => '#93c5fd',
+                'wishlist_color' => '#fb7185',
+                'cart_color' => '#6ee7b7',
+                'logout_color' => '#93c5fd',
                 // text | icon | both — Sign in / Logout / Account presentation
                 'auth_display' => 'text',
                 'spacing' => 8,

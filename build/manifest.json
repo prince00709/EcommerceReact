@@ -1,27 +1,27 @@
 {
-  "_MediaField-BmNpUMMp.js": {
-    "file": "assets/MediaField-BmNpUMMp.js",
+  "_MediaField-CLZv44F-.js": {
+    "file": "assets/MediaField-CLZv44F-.js",
     "name": "MediaField",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
-  "_PageHeader-D_VrEX4D.js": {
-    "file": "assets/PageHeader-D_VrEX4D.js",
+  "_PageHeader-D1GWPgj6.js": {
+    "file": "assets/PageHeader-D1GWPgj6.js",
     "name": "PageHeader",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
-  "_SetupShared-CV_nLQQp.js": {
-    "file": "assets/SetupShared-CV_nLQQp.js",
+  "_SetupShared-Bqqp_dwS.js": {
+    "file": "assets/SetupShared-Bqqp_dwS.js",
     "name": "SetupShared",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
   "resources/js/app.jsx": {
-    "file": "assets/app-t5gig7Fo.js",
+    "file": "assets/app-B-YUB-pq.js",
     "name": "app",
     "src": "resources/js/app.jsx",
     "isEntry": true,
@@ -112,11 +112,11 @@
       "resources/js/pages/addons/AddonPages.jsx"
     ],
     "css": [
-      "assets/app-DQ-jR467.css"
+      "assets/app-BmddFp1h.css"
     ]
   },
   "resources/js/pages/addons/AddonPages.jsx": {
-    "file": "assets/AddonPages-B19IkkOL.js",
+    "file": "assets/AddonPages-CiNlgZLi.js",
     "name": "AddonPages",
     "src": "resources/js/pages/addons/AddonPages.jsx",
     "isDynamicEntry": true,
@@ -125,143 +125,143 @@
     ]
   },
   "resources/js/pages/admin/AdminDashboard.jsx": {
-    "file": "assets/AdminDashboard-BHt2ERcv.js",
+    "file": "assets/AdminDashboard-BetN7efp.js",
     "name": "AdminDashboard",
     "src": "resources/js/pages/admin/AdminDashboard.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_PageHeader-D_VrEX4D.js"
+      "_PageHeader-D1GWPgj6.js"
     ]
   },
   "resources/js/pages/admin/AdminPages.jsx": {
-    "file": "assets/AdminPages-D8aHDOFU.js",
+    "file": "assets/AdminPages-DdPKRflv.js",
     "name": "AdminPages",
     "src": "resources/js/pages/admin/AdminPages.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_SetupShared-CV_nLQQp.js"
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/AdminProfilePage.jsx": {
-    "file": "assets/AdminProfilePage-BiBLW9lh.js",
+    "file": "assets/AdminProfilePage-E7NhAFjf.js",
     "name": "AdminProfilePage",
     "src": "resources/js/pages/admin/AdminProfilePage.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_PageHeader-D_VrEX4D.js"
+      "_PageHeader-D1GWPgj6.js"
     ]
   },
   "resources/js/pages/admin/StaffPages.jsx": {
-    "file": "assets/StaffPages-Dk0sPdDc.js",
+    "file": "assets/StaffPages-DyIADEGO.js",
     "name": "StaffPages",
     "src": "resources/js/pages/admin/StaffPages.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/SystemPages.jsx": {
-    "file": "assets/SystemPages-Cz7bFYM-.js",
+    "file": "assets/SystemPages-mtKve7u4.js",
     "name": "SystemPages",
     "src": "resources/js/pages/admin/SystemPages.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_PageHeader-D_VrEX4D.js"
+      "_PageHeader-D1GWPgj6.js"
     ]
   },
   "resources/js/pages/admin/setup/SetupCorePages.jsx": {
-    "file": "assets/SetupCorePages-htDQKhdY.js",
+    "file": "assets/SetupCorePages-Bh1bU1WN.js",
     "name": "SetupCorePages",
     "src": "resources/js/pages/admin/setup/SetupCorePages.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/setup/SetupShippingPages.jsx": {
-    "file": "assets/SetupShippingPages-BuG0RUcK.js",
+    "file": "assets/SetupShippingPages-BO9DXXL0.js",
     "name": "SetupShippingPages",
     "src": "resources/js/pages/admin/setup/SetupShippingPages.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MediaField-BmNpUMMp.js",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_MediaField-CLZv44F-.js",
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/website/WebsiteAppearancePage.jsx": {
-    "file": "assets/WebsiteAppearancePage-Cv7DnOEQ.js",
+    "file": "assets/WebsiteAppearancePage-BywVZ-7u.js",
     "name": "WebsiteAppearancePage",
     "src": "resources/js/pages/admin/website/WebsiteAppearancePage.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MediaField-BmNpUMMp.js",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_MediaField-CLZv44F-.js",
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/website/WebsiteFooterPage.jsx": {
-    "file": "assets/WebsiteFooterPage-DUjiA5qU.js",
+    "file": "assets/WebsiteFooterPage-DU3JCaq5.js",
     "name": "WebsiteFooterPage",
     "src": "resources/js/pages/admin/website/WebsiteFooterPage.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MediaField-BmNpUMMp.js",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_MediaField-CLZv44F-.js",
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/website/WebsiteHeaderPage.jsx": {
-    "file": "assets/WebsiteHeaderPage-DRSKhLNU.js",
+    "file": "assets/WebsiteHeaderPage-BqY3-xZl.js",
     "name": "WebsiteHeaderPage",
     "src": "resources/js/pages/admin/website/WebsiteHeaderPage.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MediaField-BmNpUMMp.js",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_MediaField-CLZv44F-.js",
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/website/WebsitePagesPage.jsx": {
-    "file": "assets/WebsitePagesPage-BKzw6irN.js",
+    "file": "assets/WebsitePagesPage-BmVARjmm.js",
     "name": "WebsitePagesPage",
     "src": "resources/js/pages/admin/website/WebsitePagesPage.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MediaField-BmNpUMMp.js",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js"
+      "_MediaField-CLZv44F-.js",
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js"
     ]
   },
   "resources/js/pages/admin/website/WebsiteSetupPages.jsx": {
-    "file": "assets/WebsiteSetupPages-DjJVWDfT.js",
+    "file": "assets/WebsiteSetupPages-xwqMhb8N.js",
     "name": "WebsiteSetupPages",
     "src": "resources/js/pages/admin/website/WebsiteSetupPages.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MediaField-BmNpUMMp.js",
-      "_PageHeader-D_VrEX4D.js",
-      "_SetupShared-CV_nLQQp.js",
+      "_MediaField-CLZv44F-.js",
+      "_PageHeader-D1GWPgj6.js",
+      "_SetupShared-Bqqp_dwS.js",
       "resources/js/pages/admin/website/WebsiteHeaderPage.jsx",
       "resources/js/pages/admin/website/WebsiteFooterPage.jsx"
     ]
   },
   "resources/js/pages/auth/AuthPages.jsx": {
-    "file": "assets/AuthPages-BWLKJXzl.js",
+    "file": "assets/AuthPages-BcCQAkvG.js",
     "name": "AuthPages",
     "src": "resources/js/pages/auth/AuthPages.jsx",
     "isDynamicEntry": true,
@@ -270,7 +270,7 @@
     ]
   },
   "resources/js/pages/customer/CustomerPages.jsx": {
-    "file": "assets/CustomerPages-0PARYpdC.js",
+    "file": "assets/CustomerPages-D3o-I5b1.js",
     "name": "CustomerPages",
     "src": "resources/js/pages/customer/CustomerPages.jsx",
     "isDynamicEntry": true,
@@ -279,7 +279,7 @@
     ]
   },
   "resources/js/pages/seller/SellerPages.jsx": {
-    "file": "assets/SellerPages-BCoGXamr.js",
+    "file": "assets/SellerPages-T4a0sOWF.js",
     "name": "SellerPages",
     "src": "resources/js/pages/seller/SellerPages.jsx",
     "isDynamicEntry": true,
@@ -288,7 +288,7 @@
     ]
   },
   "resources/js/pages/storefront/CartCheckoutPages.jsx": {
-    "file": "assets/CartCheckoutPages-DEd9wysO.js",
+    "file": "assets/CartCheckoutPages-BHpD_6CM.js",
     "name": "CartCheckoutPages",
     "src": "resources/js/pages/storefront/CartCheckoutPages.jsx",
     "isDynamicEntry": true,
@@ -297,7 +297,7 @@
     ]
   },
   "resources/js/pages/storefront/CatalogPages.jsx": {
-    "file": "assets/CatalogPages-DaqrO-0A.js",
+    "file": "assets/CatalogPages-CCMX8_ks.js",
     "name": "CatalogPages",
     "src": "resources/js/pages/storefront/CatalogPages.jsx",
     "isDynamicEntry": true,
@@ -306,7 +306,7 @@
     ]
   },
   "resources/js/pages/storefront/HomePage.jsx": {
-    "file": "assets/HomePage-BG06cKH9.js",
+    "file": "assets/HomePage-LmmQ9QCu.js",
     "name": "HomePage",
     "src": "resources/js/pages/storefront/HomePage.jsx",
     "isDynamicEntry": true,
@@ -315,7 +315,7 @@
     ]
   },
   "resources/js/pages/storefront/ProductPage.jsx": {
-    "file": "assets/ProductPage-DihmIWt5.js",
+    "file": "assets/ProductPage-DqpztYr7.js",
     "name": "ProductPage",
     "src": "resources/js/pages/storefront/ProductPage.jsx",
     "isDynamicEntry": true,

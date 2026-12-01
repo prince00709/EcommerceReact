@@ -158,6 +158,13 @@ export function WebsiteHeaderPage() {
                     nav: { ...(d.design.nav || {}), enabled: true, color: d.design.nav?.color || '#ffffff' },
                 };
             }
+            // Dark slate search color is invisible on hero — lift to white when still on old default.
+            if (d.design?.utilities?.search_color === '#0f172a') {
+                d.design = {
+                    ...d.design,
+                    utilities: { ...(d.design.utilities || {}), search_color: '#ffffff' },
+                };
+            }
             // Upgrade legacy pill CTAs → Winter-style fashion display (Shop Kids / New Arrivals).
             const slides = d.design?.hero?.slides;
             if (Array.isArray(slides) && slides.length) {
@@ -264,11 +271,17 @@ export function WebsiteHeaderPage() {
         const transparent = key === 'editorial_hero';
         const utilDefaults = {
             editorial_hero: {
-                style: 'text',
+                style: 'soft',
                 layout: 'text',
+                color_mode: 'mono',
                 icon_style: 'outline',
                 icon_color: '#ffffff',
-                icon_hover: 'rgba(255,255,255,0.75)',
+                icon_hover: 'rgba(255,255,255,0.78)',
+                search_color: '#ffffff',
+                account_color: '#93c5fd',
+                wishlist_color: '#fb7185',
+                cart_color: '#6ee7b7',
+                logout_color: '#93c5fd',
                 badge_bg: '#ffffff',
                 badge_text: '#111111',
                 wishlist: true,
@@ -1287,23 +1300,26 @@ export function WebsiteHeaderPage() {
                                                 onChange={(e) => patchDesign('search.placeholder', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Icon colors" hint="Colorful = custom cart / wishlist / account / search colors">
+                                        <Field label="Icon colors" hint="Mono = one header color · Colorful = per-icon colors">
                                             <Select
                                                 value={design.utilities?.color_mode || 'mono'}
                                                 onChange={(v) => patchDesign('utilities.color_mode', v)}
                                                 options={[
                                                     { value: 'mono', label: 'Monochrome (match header)' },
-                                                    { value: 'colorful', label: 'Colorful brand icons' },
+                                                    { value: 'colorful', label: 'Colorful (per icon)' },
                                                 ]}
                                             />
                                         </Field>
-                                        <Field label="Icon style">
+                                        <Field
+                                            label="Icon style"
+                                            hint="Unfilled = border only · Filled = border + color inside"
+                                        >
                                             <Select
                                                 value={design.utilities?.icon_style || 'outline'}
                                                 onChange={(v) => patchDesign('utilities.icon_style', v)}
                                                 options={[
-                                                    { value: 'outline', label: 'Outline' },
-                                                    { value: 'filled', label: 'Filled' },
+                                                    { value: 'outline', label: 'Unfilled (border only)' },
+                                                    { value: 'filled', label: 'Filled (border + inside color)' },
                                                 ]}
                                             />
                                         </Field>
@@ -1361,28 +1377,34 @@ export function WebsiteHeaderPage() {
                                             </>
                                         ) : (
                                             <>
-                                                <Field label="Cart color" hint="Shopping bag icon">
+                                                <Field label="Search color">
                                                     <ColorInput
-                                                        value={design.utilities?.cart_color || '#059669'}
-                                                        onChange={(v) => patchDesign('utilities.cart_color', v)}
+                                                        value={design.utilities?.search_color || '#ffffff'}
+                                                        onChange={(v) => patchDesign('utilities.search_color', v)}
                                                     />
                                                 </Field>
-                                                <Field label="Wishlist color" hint="Heart icon">
+                                                <Field label="Wishlist color">
                                                     <ColorInput
-                                                        value={design.utilities?.wishlist_color || '#e11d48'}
+                                                        value={design.utilities?.wishlist_color || '#fb7185'}
                                                         onChange={(v) => patchDesign('utilities.wishlist_color', v)}
                                                     />
                                                 </Field>
-                                                <Field label="Account color" hint="User icon">
+                                                <Field label="Cart color">
                                                     <ColorInput
-                                                        value={design.utilities?.account_color || '#2563eb'}
+                                                        value={design.utilities?.cart_color || '#6ee7b7'}
+                                                        onChange={(v) => patchDesign('utilities.cart_color', v)}
+                                                    />
+                                                </Field>
+                                                <Field label="Account color">
+                                                    <ColorInput
+                                                        value={design.utilities?.account_color || '#93c5fd'}
                                                         onChange={(v) => patchDesign('utilities.account_color', v)}
                                                     />
                                                 </Field>
-                                                <Field label="Search color" hint="Search icon">
+                                                <Field label="Logout color">
                                                     <ColorInput
-                                                        value={design.utilities?.search_color || '#0f172a'}
-                                                        onChange={(v) => patchDesign('utilities.search_color', v)}
+                                                        value={design.utilities?.logout_color || design.utilities?.account_color || '#93c5fd'}
+                                                        onChange={(v) => patchDesign('utilities.logout_color', v)}
                                                     />
                                                 </Field>
                                             </>

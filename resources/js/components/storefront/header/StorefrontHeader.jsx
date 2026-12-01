@@ -6,70 +6,109 @@ import { useAuth } from '../../../context/AuthContext';
 import { useCart } from '../../../context/CartContext';
 import HeroSlider from './HeroSlider';
 
+/** Unfilled = border only · Filled = border + solid interior color */
 function Icon({ name, size = 20, filled = false }) {
     const s = Number(size) || 20;
+    const sw = 1.75;
+    const paint = filled ? 'currentColor' : 'none';
+    const common = {
+        width: s,
+        height: s,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        'aria-hidden': true,
+        focusable: 'false',
+    };
+
     if (name === 'search') {
         return (
-            <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M20 20l-3.6-3.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <svg {...common}>
+                <circle
+                    cx="10.8"
+                    cy="10.8"
+                    r="6.4"
+                    fill={paint}
+                    stroke="currentColor"
+                    strokeWidth={sw}
+                />
+                <path d="M20.2 20.2 15.7 15.7" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" />
             </svg>
         );
     }
     if (name === 'user') {
-        return filled ? (
-            <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" fill="currentColor" />
-                <path d="M4.5 20.2c1.7-3.4 4.1-5.1 7.5-5.1s5.8 1.7 7.5 5.1" fill="currentColor" />
-            </svg>
-        ) : (
-            <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="8" r="3.6" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M5 19.2c1.7-3.1 3.9-4.6 7-4.6s5.3 1.5 7 4.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        return (
+            <svg {...common}>
+                <circle cx="12" cy="8" r="3.55" fill={paint} stroke="currentColor" strokeWidth={sw} />
+                <path
+                    d="M5.2 19.35c1.5-2.85 3.75-4.25 6.8-4.25s5.3 1.4 6.8 4.25"
+                    fill={paint}
+                    stroke="currentColor"
+                    strokeWidth={sw}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
             </svg>
         );
     }
     if (name === 'heart') {
         return (
-            <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
+            <svg {...common}>
                 <path
-                    d="M12.1 20.2s-7.4-4.5-7.4-10.1A4.1 4.1 0 0 1 12.1 7a4.1 4.1 0 0 1 7.4 3.1c0 5.6-7.4 10.1-7.4 10.1z"
-                    fill={filled ? 'currentColor' : 'none'}
+                    d="M12.01 20.4S4.5 15.2 4.5 9.85A3.95 3.95 0 0 1 12 7.35a3.95 3.95 0 0 1 7.5 2.5c0 5.35-7.49 10.55-7.49 10.55Z"
+                    fill={paint}
                     stroke="currentColor"
-                    strokeWidth="1.8"
+                    strokeWidth={sw}
                     strokeLinejoin="round"
                 />
             </svg>
         );
     }
     if (name === 'bag') {
-        return filled ? (
-            <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
+        return (
+            <svg {...common}>
                 <path
-                    d="M7.2 8.2h9.6l.9 11.2a1.4 1.4 0 0 1-1.4 1.5H7.7a1.4 1.4 0 0 1-1.4-1.5l.9-11.2z"
-                    fill="currentColor"
+                    d="M7.05 8.5h9.9l.8 10.35a1.45 1.45 0 0 1-1.45 1.65H7.7a1.45 1.45 0 0 1-1.45-1.65L7.05 8.5Z"
+                    fill={paint}
+                    stroke="currentColor"
+                    strokeWidth={sw}
+                    strokeLinejoin="round"
                 />
-                <path d="M9.2 8.2a2.8 2.8 0 0 1 5.6 0" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
-            </svg>
-        ) : (
-            <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M7 8.2h10l-.9 11.1a1.3 1.3 0 0 1-1.3 1.2H9.2a1.3 1.3 0 0 1-1.3-1.2L7 8.2z" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M9.3 8.2a2.7 2.7 0 0 1 5.4 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path
+                    d="M9.35 8.5a2.65 2.65 0 0 1 5.3 0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={sw}
+                    strokeLinecap="round"
+                />
             </svg>
         );
     }
     if (name === 'menu') {
         return (
-            <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <svg {...common}>
+                <path d="M4.4 7h15.2M4.4 12h15.2M4.4 17h15.2" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" />
             </svg>
         );
     }
     if (name === 'logout') {
         return (
-            <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M10 4.5H6.8A2.3 2.3 0 0 0 4.5 6.8v10.4A2.3 2.3 0 0 0 6.8 19.5H10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                <path d="M14.5 8l4 4-4 4M9.5 12h9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <svg {...common}>
+                <path
+                    d="M10 5H7.2A2.2 2.2 0 0 0 5 7.2v9.6A2.2 2.2 0 0 0 7.2 19H10"
+                    fill={paint}
+                    stroke="currentColor"
+                    strokeWidth={sw}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+                <path
+                    d="m14 8.2 4.2 3.8L14 15.8M9.4 12H18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={sw}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
             </svg>
         );
     }
@@ -96,10 +135,11 @@ function utilTone(utilities, key, fallback) {
         return null;
     }
     const map = {
-        search: utilities.search_color || '#0f172a',
-        account: utilities.account_color || '#2563eb',
-        wishlist: utilities.wishlist_color || '#e11d48',
-        cart: utilities.cart_color || '#059669',
+        search: utilities.search_color || '#ffffff',
+        account: utilities.account_color || '#93c5fd',
+        wishlist: utilities.wishlist_color || '#fb7185',
+        cart: utilities.cart_color || '#6ee7b7',
+        logout: utilities.logout_color || utilities.account_color || '#93c5fd',
     };
     return map[key] || utilities?.icon_color || fallback || null;
 }
@@ -111,7 +151,7 @@ function utilBtnStyle(utilities, key) {
         color: tone,
         '--hh-icon': tone,
         '--hh-icon-hover': tone,
-        '--hh-util-tint': `${tone}1a`,
+        '--hh-util-tint': `${tone}22`,
     };
 }
 
@@ -184,6 +224,7 @@ function SearchField({ design, compact = false }) {
     const search = design?.search || {};
     const u = design?.utilities || {};
     const size = utilSizePx(u);
+    const filled = u.icon_style === 'filled';
     const searchStyle = utilBtnStyle(u, 'search');
     const onSubmit = (e) => {
         e.preventDefault();
@@ -198,7 +239,7 @@ function SearchField({ design, compact = false }) {
                 aria-label="Search"
                 style={searchStyle}
             >
-                <Icon name="search" size={size} />
+                <Icon name="search" size={size} filled={filled} />
             </Link>
         );
     }
@@ -211,7 +252,7 @@ function SearchField({ design, compact = false }) {
                 style={{ background: search.bg, borderColor: search.border }}
             />
             <button type="submit" aria-label="Search" style={searchStyle || undefined}>
-                <Icon name="search" size={size} />
+                <Icon name="search" size={size} filled={filled} />
             </button>
         </form>
     );
@@ -530,7 +571,7 @@ function UtilityActions({ design, compactMobile = false, device = 'desktop' }) {
                             size={size}
                             filled={filled}
                             styleKey={style}
-                            utilStyle={utilBtnStyle(u, 'account')}
+                            utilStyle={utilBtnStyle(u, 'logout')}
                         />
                     </>
                 ) : (
