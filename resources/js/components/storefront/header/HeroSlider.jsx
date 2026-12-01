@@ -1,10 +1,83 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { appBasePath } from '../../../bootstrap';
 
 const FALLBACK =
     'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=2000&q=85';
 
 const DISPLAY_CTA = new Set(['script', 'serif', 'display']);
+
+function isVideoSrc(url) {
+    if (!url || typeof url !== 'string') return false;
+    const clean = url.split('?')[0].toLowerCase();
+    return /\.(mp4|webm|ogg|mov|m4v)$/.test(clean) || clean.includes('/video');
+}
+
+function resolvePublicMediaUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    if (/^(https?:)?\/\//i.test(trimmed) || trimmed.startsWith('blob:') || trimmed.startsWith('data:')) {
+        return trimmed;
+    }
+    let path = trimmed.replace(/^\/+/, '');
+    if (path.startsWith('public/')) path = path.slice(7);
+    const base = (appBasePath || '').replace(/\/$/, '');
+    return `${base}/public/${path}`.replace(/([^:]\/)\/+/g, '$1');
+}
+
+function HeroMedia({ slide, img, fit, isActive }) {
+    const videoRef = useRef(null);
+    const rawVideoUrl =
+        slide.video_url ||
+        slide.video_external ||
+        (slide.media_type === 'video' && (slide.image_url || slide.image_external)) ||
+        '';
+    const videoUrl = resolvePublicMediaUrl(rawVideoUrl);
+    const useVideo = slide.media_type === 'video' || (!!videoUrl && isVideoSrc(videoUrl));
+    const src = useVideo ? videoUrl : '';
+
+    useEffect(() => {
+        const el = videoRef.current;
+        if (!el || !useVideo) return undefined;
+        if (isActive) {
+            el.currentTime = 0;
+            const play = el.play();
+            if (play && typeof play.catch === 'function') play.catch(() => {});
+        } else {
+            el.pause();
+        }
+        return undefined;
+    }, [isActive, useVideo, src]);
+
+    if (useVideo && src) {
+        return (
+            <div className={`lux-hero-bg lux-hero-video is-fit-${fit}`}>
+                <video
+                    ref={videoRef}
+                    className="lux-hero-video-el"
+                    src={src}
+                    poster={img && img !== FALLBACK ? img : undefined}
+                    muted
+                    loop
+                    playsInline
+                    autoPlay={isActive}
+                    preload={isActive ? 'auto' : 'metadata'}
+                />
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className={`lux-hero-bg is-fit-${fit}`}
+            style={{
+                backgroundImage: `url(${img})`,
+                backgroundPosition: slide.focal || 'center center',
+            }}
+        />
+    );
+}
 
 function CtaLabel({ text, styleKey }) {
     const value = String(text || '');
@@ -159,12 +232,17 @@ export default function HeroSlider({
     }, [slides.length]);
 
     useEffect(() => {
-        if (!hero.autoplay || paused || slides.length < 2) return undefined;
+        const current = slides[index];
+        const videoPlaying =
+            current?.media_type === 'video' ||
+            !!(current?.video_url || current?.video_external) ||
+            isVideoSrc(current?.image_url || current?.image_external || '');
+        if (!hero.autoplay || paused || slides.length < 2 || videoPlaying) return undefined;
         const t = window.setInterval(() => {
             setIndex((i) => (i + 1) % slides.length);
         }, Math.max(2000, Number(hero.interval) || 5500));
         return () => window.clearInterval(t);
-    }, [hero.autoplay, hero.interval, paused, slides.length]);
+    }, [hero.autoplay, hero.interval, paused, slides, index]);
 
     if (!slides.length) return null;
     const slide = slides[index] || slides[0];
@@ -179,7 +257,6 @@ export default function HeroSlider({
     const overlayColor = slide.overlay_color || hero.overlay_color || '#000';
     const titleStyle = slide.title_style || hero.title_style || 'serif';
     const fit = slide.image_fit || hero.image_fit || (layout === 'studio' ? 'contain' : 'cover');
-
     const go = (dir) => {
         if (!slides.length) return;
         setIndex((i) => (i + dir + slides.length) % slides.length);
@@ -237,13 +314,9 @@ export default function HeroSlider({
                 <div className="lux-hero-split-text" style={{ background: slide.bg || '#111' }}>
                     {content}
                 </div>
-                <div
-                    className="lux-hero-split-media"
-                    style={{
-                        backgroundImage: `url(${img})`,
-                        backgroundPosition: slide.focal || 'center center',
-                    }}
-                />
+                <div className="lux-hero-split-media">
+                    <HeroMedia slide={slide} img={img} fit={fit} isActive />
+                </div>
                 {hero.show_arrows !== false && slides.length > 1 ? (
                     <div className="lux-hero-arrows">
                         <button type="button" onClick={() => go(-1)} aria-label="Previous">
@@ -278,13 +351,7 @@ export default function HeroSlider({
             onMouseEnter={() => hero.pause_on_hover && setPaused(true)}
             onMouseLeave={() => setPaused(false)}
         >
-            <div
-                className={`lux-hero-bg is-fit-${fit}`}
-                style={{
-                    backgroundImage: `url(${img})`,
-                    backgroundPosition: slide.focal || 'center center',
-                }}
-            />
+            <HeroMedia slide={slide} img={img} fit={fit} isActive />
             {overlayOpacity > 0 ? (
                 <div className="lux-hero-overlay" style={{ background: overlayColor, opacity: overlayOpacity }} />
             ) : null}

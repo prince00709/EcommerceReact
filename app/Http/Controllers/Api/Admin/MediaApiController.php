@@ -21,21 +21,29 @@ class MediaApiController extends Controller
         }
 
         $request->validate([
-            'file' => 'required|file|max:10240',
+            'file' => 'required|file|max:51200',
         ]);
 
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension());
-        $allowed = ['jpg', 'jpeg', 'png', 'svg', 'webp', 'gif'];
+        $imageExt = ['jpg', 'jpeg', 'png', 'svg', 'webp', 'gif'];
+        $videoExt = ['mp4', 'webm', 'ogg', 'mov', 'm4v'];
+        $allowed = array_merge($imageExt, $videoExt);
         if (!in_array($extension, $allowed, true)) {
-            return $this->fail('Only image files are allowed (jpg, png, webp, gif, svg).');
+            return $this->fail('Only image or video files are allowed (jpg, png, webp, gif, svg, mp4, webm, mov).');
         }
+
+        $isVideo = in_array($extension, $videoExt, true);
 
         $upload = new Upload();
         $original = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $upload->file_original_name = $original;
 
-        if ($extension === 'svg') {
+        if ($isVideo) {
+            $path = 'uploads/all/'.Str::random(40).'.'.$extension;
+            $file->move(base_path('public/uploads/all'), basename($path));
+            $size = @filesize(base_path('public/').$path) ?: 0;
+        } elseif ($extension === 'svg') {
             $path = 'uploads/all/'.Str::random(40).'.svg';
             $file->move(base_path('public/uploads/all'), basename($path));
             $size = @filesize(base_path('public/').$path) ?: 0;
@@ -59,7 +67,7 @@ class MediaApiController extends Controller
         $upload->extension = $extension;
         $upload->file_name = $path;
         $upload->user_id = Auth::id();
-        $upload->type = 'image';
+        $upload->type = $isVideo ? 'video' : 'image';
         $upload->file_size = $size;
         $upload->save();
 

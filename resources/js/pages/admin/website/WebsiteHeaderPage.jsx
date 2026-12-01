@@ -484,6 +484,10 @@ export function WebsiteHeaderPage() {
                 image_url: '',
                 image_mobile_url: '',
                 image_external: '',
+                media_type: 'image',
+                video: null,
+                video_url: '',
+                video_external: '',
                 image_fit: 'cover',
                 focal: 'center center',
                 align: 'center',
@@ -1491,6 +1495,16 @@ export function WebsiteHeaderPage() {
                                                 <Field label="Footer line" hint="e.g. Winter '26 – '27">
                                                     <input className="form-control" value={slide.footer_line || ''} onChange={(e) => updateSlide(idx, 'footer_line', e.target.value)} />
                                                 </Field>
+                                                <Field label="Media type">
+                                                    <Select
+                                                        value={slide.media_type || 'image'}
+                                                        onChange={(v) => updateSlide(idx, 'media_type', v)}
+                                                        options={[
+                                                            { value: 'image', label: 'Image' },
+                                                            { value: 'video', label: 'Video' },
+                                                        ]}
+                                                    />
+                                                </Field>
                                                 <Field label="Desktop image (~1920×900)" stacked>
                                                     <MediaField
                                                         value={slide.image != null && slide.image !== '' ? String(slide.image) : ''}
@@ -1521,6 +1535,41 @@ export function WebsiteHeaderPage() {
                                                         }
                                                     />
                                                 </Field>
+                                                {(slide.media_type || 'image') === 'video' ? (
+                                                    <>
+                                                        <Field label="Hero video (mp4 / webm)" stacked hint="Used as the slide background. Image above becomes the poster fallback.">
+                                                            <MediaField
+                                                                accept="video/mp4,video/webm,video/*"
+                                                                maxMb={50}
+                                                                value={slide.video != null && slide.video !== '' ? String(slide.video) : ''}
+                                                                url={slide.video_url || ''}
+                                                                onChange={(id, url) =>
+                                                                    updateSlide(idx, {
+                                                                        video: id || null,
+                                                                        video_url: url || '',
+                                                                        video_external: '',
+                                                                        media_type: 'video',
+                                                                    })
+                                                                }
+                                                            />
+                                                        </Field>
+                                                        <Field label="Or video URL" hint="Direct .mp4 / .webm link">
+                                                            <input
+                                                                className="form-control"
+                                                                value={slide.video_external || ''}
+                                                                placeholder="https://…/clip.mp4"
+                                                                onChange={(e) =>
+                                                                    updateSlide(idx, {
+                                                                        video_external: e.target.value,
+                                                                        video: e.target.value ? null : slide.video,
+                                                                        video_url: e.target.value || slide.video_url || '',
+                                                                        media_type: 'video',
+                                                                    })
+                                                                }
+                                                            />
+                                                        </Field>
+                                                    </>
+                                                ) : null}
                                                 <Field label="Image fit">
                                                     <Select
                                                         value={slide.image_fit || design.hero?.image_fit || 'cover'}

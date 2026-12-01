@@ -243,6 +243,9 @@ class HeaderBuilder
                 'image' => null,
                 'image_mobile' => null,
                 'image_external' => 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=2000&q=85',
+                'media_type' => 'video',
+                'video' => null,
+                'video_external' => 'https://videos.pexels.com/video-files/4057413/4057413-uhd_2560_1440_25fps.mp4',
                 'focal' => 'center 28%',
                 'position' => 'center',
                 'bg' => '#0b0b0b',
@@ -590,6 +593,29 @@ class HeaderBuilder
         return uploaded_asset($id) ?: null;
     }
 
+    /**
+     * Resolve uploaded relative paths (uploads/…) or absolute http(s) URLs.
+     */
+    public static function resolveMediaUrl(?string $url): ?string
+    {
+        $url = is_string($url) ? trim($url) : '';
+        if ($url === '') {
+            return null;
+        }
+        if (preg_match('#^(https?:)?//#i', $url) === 1) {
+            return $url;
+        }
+        $path = ltrim($url, '/');
+        if (str_starts_with($path, 'public/')) {
+            $path = substr($path, 7);
+        }
+        if (function_exists('my_asset')) {
+            return my_asset($path);
+        }
+
+        return asset('public/'.$path);
+    }
+
     public static function hydrateSlides(array $slides): array
     {
         $out = [];
@@ -605,6 +631,13 @@ class HeaderBuilder
             $externalMobile = is_string($slide['image_external_mobile'] ?? null) ? trim((string) $slide['image_external_mobile']) : '';
             $slide['image_url'] = $uploaded ?: ($external !== '' ? $external : null);
             $slide['image_mobile_url'] = $uploadedMobile ?: ($externalMobile !== '' ? $externalMobile : null);
+            $video = $slide['video'] ?? null;
+            $uploadedVideo = self::assetUrl($video);
+            $videoExternal = is_string($slide['video_external'] ?? null) ? trim((string) $slide['video_external']) : '';
+            $slide['video_url'] = $uploadedVideo ?: self::resolveMediaUrl($videoExternal);
+            if (empty($slide['media_type'])) {
+                $slide['media_type'] = !empty($slide['video_url']) ? 'video' : 'image';
+            }
             $slide['sort'] = $slide['sort'] ?? $i;
             $out[] = $slide;
         }
@@ -730,6 +763,9 @@ class HeaderBuilder
                 'image_mobile' => $slide['image_mobile'] ?? null,
                 'image_external' => (string) ($slide['image_external'] ?? ''),
                 'image_external_mobile' => (string) ($slide['image_external_mobile'] ?? ''),
+                'media_type' => in_array(($slide['media_type'] ?? ''), ['image', 'video'], true) ? $slide['media_type'] : 'image',
+                'video' => $slide['video'] ?? null,
+                'video_external' => (string) ($slide['video_external'] ?? ''),
                 'image_fit' => in_array(($slide['image_fit'] ?? ''), ['contain', 'cover'], true) ? $slide['image_fit'] : 'cover',
                 'focal' => (string) ($slide['focal'] ?? 'center center'),
                 'position' => (string) ($slide['position'] ?? 'center'),
