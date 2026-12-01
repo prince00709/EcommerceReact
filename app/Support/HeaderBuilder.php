@@ -245,7 +245,7 @@ class HeaderBuilder
                 'image_external' => 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=2000&q=85',
                 'media_type' => 'video',
                 'video' => null,
-                'video_external' => 'https://videos.pexels.com/video-files/4057413/4057413-uhd_2560_1440_25fps.mp4',
+                'video_external' => 'uploads/all/hero-4k.mp4',
                 'focal' => 'center 28%',
                 'position' => 'center',
                 'bg' => '#0b0b0b',
