@@ -12,9 +12,10 @@ export function RequireAuth({ children, redirectTo = '/users/login' }) {
 }
 
 export function RequireUserType({ types = [], children, redirectTo = '/' }) {
-    const { user, loading, isAuthenticated } = useAuth();
+    const { user, loading, isAuthenticated, bootstrapped } = useAuth();
     const isAdminArea = types.includes('admin') || types.includes('staff');
-    if (loading) {
+    // Only block on the initial boot — never soft-lock the panel forever.
+    if (loading && !bootstrapped) {
         return <BootScreen label={isAdminArea ? 'Opening admin panel…' : 'Loading your account…'} />;
     }
     if (!isAuthenticated) {

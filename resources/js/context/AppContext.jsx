@@ -112,26 +112,30 @@ export function AppProvider({ children }) {
 
     useEffect(() => {
         let mounted = true;
-        spa.bootstrap()
-            .then(({ data }) => {
-                if (!mounted || !data?.result) {
+        // Slight stagger so auth/me is less likely to collide with PHP session locks.
+        const timer = setTimeout(() => {
+            spa.bootstrap()
+                .then(({ data }) => {
+                    if (!mounted || !data?.result) {
+                        if (mounted) {
+                            setSettings({ app_name: 'Store', homepage: 'metro' });
+                            applyPageHeaderThemeVars(PAGE_HEADER_DEFAULTS);
+                        }
+                        return;
+                    }
+                    ingestBootstrap(data.data || {});
+                })
+                .catch(() => {
                     if (mounted) {
                         setSettings({ app_name: 'Store', homepage: 'metro' });
                         applyPageHeaderThemeVars(PAGE_HEADER_DEFAULTS);
                     }
-                    return;
-                }
-                ingestBootstrap(data.data || {});
-            })
-            .catch(() => {
-                if (mounted) {
-                    setSettings({ app_name: 'Store', homepage: 'metro' });
-                    applyPageHeaderThemeVars(PAGE_HEADER_DEFAULTS);
-                }
-            })
-            .finally(() => mounted && setLoading(false));
+                })
+                .finally(() => mounted && setLoading(false));
+        }, 50);
         return () => {
             mounted = false;
+            clearTimeout(timer);
         };
     }, [ingestBootstrap]);
 

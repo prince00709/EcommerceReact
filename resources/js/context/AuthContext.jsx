@@ -1,28 +1,51 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { spa } from '../api/client';
 
 const AuthContext = createContext(null);
+
+function withTimeout(promise, ms, label) {
+    let timer;
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+        }),
+    ]).finally(() => clearTimeout(timer));
+}
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [bootstrapped, setBootstrapped] = useState(false);
     const [loading, setLoading] = useState(true);
+    const inflight = useRef(null);
 
     const refresh = useCallback(async () => {
-        try {
-            await spa.csrf();
-            const { data } = await spa.me();
-            if (data?.result && data.user) {
-                setUser(data.user);
-            } else {
+        // Prevent StrictMode / overlapping boots from deadlocking PHP sessions.
+        if (inflight.current) return inflight.current;
+
+        inflight.current = (async () => {
+            try {
+                const token = localStorage.getItem('spa_access_token');
+                // Cookie/session CSRF only needed when we don't already have a bearer token.
+                if (!token) {
+                    await withTimeout(spa.csrf(), 8000, 'csrf');
+                }
+                const { data } = await withTimeout(spa.me(), 10000, 'me');
+                if (data?.result && data.user) {
+                    setUser(data.user);
+                } else {
+                    setUser(null);
+                }
+            } catch {
                 setUser(null);
+            } finally {
+                setBootstrapped(true);
+                setLoading(false);
+                inflight.current = null;
             }
-        } catch {
-            setUser(null);
-        } finally {
-            setBootstrapped(true);
-            setLoading(false);
-        }
+        })();
+
+        return inflight.current;
     }, []);
 
     useEffect(() => {
@@ -36,6 +59,8 @@ export function AuthProvider({ children }) {
             localStorage.setItem('spa_access_token', data.access_token);
         }
         setUser(data.user);
+        setBootstrapped(true);
+        setLoading(false);
         return data;
     }, []);
 
@@ -46,6 +71,8 @@ export function AuthProvider({ children }) {
             localStorage.setItem('spa_access_token', data.access_token);
         }
         setUser(data.user);
+        setBootstrapped(true);
+        setLoading(false);
         return data;
     }, []);
 
