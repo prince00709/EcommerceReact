@@ -7,11 +7,11 @@
 .env.php
 
 /node_modules
-# /public/assets
+# Everything directly under /public is ignored by default, except the
+# front-end assets (css, js, fonts, img) and the compiled build, which are
+# required for the app to run after a clone.
 /public/*
 !public/assets/
-public/assets/*
-!public/assets/css/
 !public/build/
 !public/build/**
 
@@ -31,7 +31,6 @@ npm-debug.log
 yarn-error.log
 .DS_Store
 .idea/
-/public/*
 updates/
 composer.lock
 *.lock

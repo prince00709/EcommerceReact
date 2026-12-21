@@ -1,0 +1,5 @@
+# Front-end assets (css, js, fonts, images) are part of the app and must be committed.
+# Server-side PHP does not belong in the static assets folder.
+!*
+*.php
+.DS_Store

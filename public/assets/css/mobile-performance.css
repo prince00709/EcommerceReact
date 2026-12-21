@@ -1,0 +1,163 @@
+/* ==========================================================================
+   MOBILE PERFORMANCE OPTIMIZATION CSS
+   Purpose: Reduce scroll jank, layout thrashing, and repaints on mobile.
+   ========================================================================== */
+
+/* 1. GPU COMPOSITING FOR FIXED/STICKY ELEMENTS */
+.ascolour-top-banner,
+.aiz-top-menu-sidebar,
+.aiz-mobile-nav,
+.vibes-mnav,
+header,
+.top-navbar,
+.floating-buttons-section,
+.side-cart,
+.aiz-cookie-alert,
+.aiz-demo-nav,
+[data-toggle="aiz-mobile-nav"] {
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* 2. REPLACE EXPENSIVE "transition: all" WITH TARGETED TRANSITIONS */
+@media (max-width: 991.98px) {
+    .has-transition {
+        -webkit-transition: opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+        transition: opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .aiz-card-box .has-transition {
+        -webkit-transition: opacity 0.25s ease, transform 0.25s ease;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+}
+
+/* 3. CONTENT-VISIBILITY: AUTO FOR OFF-SCREEN SECTIONS */
+@supports (content-visibility: auto) {
+    #section_featured,
+    #section_best_selling,
+    #section_newest,
+    #todays_deal,
+    #auction_products,
+    #section_home_categories,
+    #section_featured_preorder_products,
+    #section_last_viewed_products {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 600px;
+    }
+}
+
+/* 4. SCROLL BEHAVIOR & OVERSCROLL */
+html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+}
+body {
+    overscroll-behavior-y: contain;
+}
+
+/* 5. TOUCH OPTIMIZATION — removes 300ms tap delay */
+a, button, input, select, textarea,
+.aiz-card-box, .carousel-box,
+[data-toggle], .btn, .slick-slide {
+    touch-action: manipulation;
+}
+
+/* 6. REDUCE PAINT COMPLEXITY ON MOBILE */
+@media (max-width: 991.98px) {
+    .aiz-card-box {
+        transition: none;
+    }
+    .hov-scale-img img {
+        will-change: auto;
+    }
+    .aiz-p-hov-icon {
+        pointer-events: none;
+    }
+    .aiz-card-box:hover .aiz-p-hov-icon,
+    .aiz-card-box:active .aiz-p-hov-icon {
+        pointer-events: auto;
+    }
+}
+
+/* 7. SMOOTH SCROLLING CONTAINERS */
+.mobile-hor-swipe,
+[class*="custom-carousel"],
+.scrollable-products,
+.aiz-demos .aiz-demo-content {
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 8. CONTAIN PROPERTY FOR PRODUCT CARDS — limits reflow scope */
+@media (max-width: 991.98px) {
+    .aiz-card-box,
+    .carousel-box {
+        contain: layout paint style;
+    }
+}
+
+/* 9. REDUCED MOTION — respect user preference */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* 10. FONT RENDERING */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeSpeed;
+}
+
+/* 11. PREVENT SCROLL CHAINING FROM MODALS/OVERLAYS */
+.modal,
+.side-cart,
+.aiz-sidebar-overlay,
+.ascolour-search-modal {
+    overscroll-behavior: contain;
+}
+
+/* 12. LAZY IMAGE PLACEHOLDER — prevent layout shift */
+img.lazyload:not([src]) {
+    visibility: hidden;
+}
+img.lazyloaded {
+    visibility: visible;
+}
+
+/* 13. IMAGE DECODING HINT — decode off main thread */
+img {
+    image-rendering: auto;
+}
+@media (max-width: 991.98px) {
+    img {
+        image-rendering: auto;
+        backface-visibility: hidden;
+    }
+}
+
+/* 14. DISABLE HOVER EFFECTS ON TOUCH DEVICES (they cause repaints) */
+@media (hover: none) and (pointer: coarse) {
+    .hov-scale-img:hover img {
+        transform: none !important;
+    }
+    .aiz-card-box:hover {
+        box-shadow: none !important;
+    }
+    .hov-animate-outline:hover::before,
+    .hov-animate-outline:hover::after {
+        width: 0 !important;
+    }
+}
+
+/* 15. REDUCE SHADOW/BLUR COMPLEXITY ON MOBILE */
+@media (max-width: 575.98px) {
+    .shadow-lg, .shadow {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
+    }
+}
